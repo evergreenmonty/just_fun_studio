@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Garden Defense</title>
+<meta name="claude:search" content="A tower defense game where you protect a vegetable garden from waves of bugs. Place pea shooters, sprinklers and chili mortars, upgrade or sell them, and survive 15 waves.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<style>
+button{min-height:44px;touch-action:manipulation}
+@media(max-width:760px){main{padding-left:6px;padding-right:6px}h1{display:none}.row{margin:6px 0;gap:6px}#score{font-size:1.2rem}#info{min-height:0}#shop{max-height:150px}.row>button{flex:1 1 30%}}
+#menu[hidden]{display:none}
+#shout[hidden]{display:none!important}
+:root{--bg:#e8f0dc;--ink:#22331f;--card:#fff;--pick:#f2b632;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17221a;--ink:#e6efdc;--card:#253427}}
+:root[data-theme="dark"]{--bg:#17221a;--ink:#e6efdc;--card:#253427}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px Fredoka,system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:12px 12px 64px}
+h1{margin:0 0 6px;font-size:1.6rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid transparent;border-radius:10px;padding:8px 12px;cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--pick)}
+button:disabled{opacity:.45;cursor:default}
+canvas{width:100%;display:block;border-radius:12px;touch-action:manipulation}
+#shop{max-height:240px;overflow:auto}
+#info{min-height:96px}
+#score{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:6px 0;font-size:1.5rem;font-weight:600;text-align:center;z-index:1}
+#store{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px));z-index:2;text-align:center}
+#store[hidden]{display:none}
+#items{display:grid;gap:8px;max-width:420px;margin:12px auto}
+#login{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:4;text-align:center;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 20px}
+#board{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:3;text-align:center;padding:calc(48px + env(safe-area-inset-top,0px)) 16px 20px}
+#board[hidden]{display:none}
+#ranks{display:inline-block;text-align:left;font-size:1.8rem;font-weight:600}
+#ranks li{margin:28px 0}
+#login[hidden]{display:none}
+#name,#pass{font:inherit;padding:8px;width:220px}
+#admin,#panel{position:fixed;right:8px;z-index:3;font-size:.75rem}
+#admin{top:calc(8px + env(safe-area-inset-top,0px));padding:4px 8px}
+#panel{top:calc(44px + env(safe-area-inset-top,0px));background:var(--card);border-radius:10px;padding:8px;box-shadow:0 2px 10px #0005}
+#panel{max-width:260px;max-height:75vh;overflow:auto}
+#panel select,#newScore{font:inherit;font-size:16px;max-width:100%;margin:4px 0}
+#newScore,#newWave,#cr,#cdmg{width:110px;font:inherit;font-size:16px}
+#panel[hidden]{display:none}
+#amt,#pw{width:110px;font:inherit;font-size:16px}
+</style></head><body><a href="index.html" style="position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--card);color:var(--ink);padding:10px 12px;border-radius:10px;border:2px solid var(--pick);text-decoration:none">Back to Just Fun Studio</a><main>
+<div id="score" aria-live="polite"></div><div id="pots" style="position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:3;font-size:.7rem;white-space:pre;pointer-events:none"></div>
+<h1>Garden Defense</h1>
+<div class="row" id="stats" aria-live="polite"></div>
+<canvas id="c" width="960" height="720" aria-label="Game board"></canvas>
+<div class="row" id="shop"></div>
+<div class="row" id="info"></div>
+<div class="row"><button id="go"></button><button id="auto" aria-pressed="false">Auto start: off</button><button id="freeze"></button><button id="nuke"></button><button id="mapBtn"></button><button id="cont" hidden>▶️ Continue saved game</button><button id="collBtn">📚 Collection</button><button id="pause">⏸️ Pause</button><button id="helpBtn">❓ How to play</button><button id="dayBtn"></button><button id="achBtn">🏆 Achievements</button><button id="profBtn">👤 My profile</button><button id="fuseBtn">🧬 Shooter fusion</button><button id="mute"></button><button id="fast">Speed 1×</button><button id="again">End round</button><button id="wipe">Reset everything</button><button id="logout">Log out</button><button id="top">Leaderboard</button></div>
+</main>
+<div id="fuse" hidden style="position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:3;text-align:center;padding:calc(48px + env(safe-area-inset-top,0px)) 16px 70px"><h2>Shooter fusion</h2><p>Combine two shooters into a stronger one. Both are used up.</p><p><select id="f1" aria-label="First shooter" style="font:inherit;font-size:16px;max-width:100%"></select></p><p><select id="f2" aria-label="Second shooter" style="font:inherit;font-size:16px;max-width:100%"></select></p><p id="fOut"></p><button id="fGo">Fuse</button> <button id="fClose">Back to game</button></div>
+<div id="prof" hidden style="position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:3;text-align:center;padding:calc(48px + env(safe-area-inset-top,0px)) 16px 70px"><h2>Your profile</h2><p>Draw your picture:</p><canvas id="pic" width="200" height="200" style="width:240px;height:240px;margin:auto;touch-action:none;background:#fff;border:2px solid var(--pick)" aria-label="Drawing area"></canvas><p><input id="ink" type="color" value="#2e7d32" aria-label="Pen color"> <button id="erase">Eraser</button> <button id="wipePic">Clear</button></p><p><textarea id="desc" maxlength="120" rows="3" placeholder="Describe yourself (no real name or personal details)" aria-label="Description" style="font:inherit;font-size:16px;width:min(320px,100%)"></textarea></p><button id="profSave">Save profile</button> <button id="profSkip">Skip</button></div>
+<div id="ach" hidden style="position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:3;text-align:center;padding:calc(48px + env(safe-area-inset-top,0px)) 16px 70px"><h2 id="achTitle"></h2><button id="achClose">Back to game</button><div id="alist" style="display:grid;gap:8px;max-width:460px;margin:12px auto"></div></div>
+<div id="sum" hidden style="position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:3;text-align:center;padding:calc(48px + env(safe-area-inset-top,0px)) 20px 70px;font-size:1.2rem"><h2 id="sumTitle"></h2><p id="sumText" style="white-space:pre-line"></p><button id="playAgain">Play again</button></div>
+<div id="howto" hidden style="position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:3;text-align:center;padding:calc(48px + env(safe-area-inset-top,0px)) 20px 70px;font-size:1.2rem"><h2 id="hTitle"></h2><p id="hText" style="max-width:420px;margin:16px auto"></p><p><button id="hSkip">Skip</button> <button id="hNext">Next</button></p></div>
+<div id="coll" hidden style="position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:3;text-align:center;padding:calc(48px + env(safe-area-inset-top,0px)) 16px 70px"><h2>Your shooters</h2><p id="favs"></p><p><button id="collClose">Back to game</button></p><div id="clist" style="display:grid;gap:8px;max-width:460px;margin:auto"></div></div>
+<div id="timer" hidden style="position:fixed;top:calc(4px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:5;width:max-content;max-width:60vw;text-align:center;background:var(--card);border:2px solid var(--pick);border-radius:10px;padding:4px 10px;font-weight:600;overflow-wrap:anywhere;pointer-events:none"></div>
+<div id="shout" role="alert" hidden style="position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:#000c;color:#fff;font-size:clamp(2rem,10vw,5rem);font-weight:600;overflow-wrap:anywhere"></div>
+<div id="got" aria-live="polite" style="position:fixed;right:8px;bottom:calc(52px + env(safe-area-inset-bottom,0px));z-index:3;background:var(--card);border-radius:8px"></div><button id="gifts" style="position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:3">🎁 Gifts</button>
+<div id="board" hidden><h2>High scores</h2><ol id="ranks"></ol><button id="close">Back to game</button></div>
+<div id="login"><h2>Garden Defense</h2><p>Log in or make an account to play.</p><p><input id="name" placeholder="Username" aria-label="Username" maxlength="16" autocapitalize="none" autocomplete="username"></p><p><input id="pass" type="password" placeholder="Password" aria-label="Password"> <button id="eye">Show</button></p><p><button id="signin">Log in</button> <button id="signup">Create account</button></p><p id="msg" aria-live="polite"></p><p><small>Accounts are saved only in this browser. Don’t use a password you use anywhere else.</small></p></div>
+<button id="admin">Admin panel</button>
+<div id="panel" hidden><div id="lock"><input id="pw" type="password" placeholder="Password" aria-label="Admin password"> <button id="unlock">Unlock</button> <button id="eye2">Show</button><div id="wrong" aria-live="polite"></div></div><div id="tools" hidden><input id="amt" type="number" min="1" step="1" inputmode="numeric" placeholder="Amount" aria-label="Amount to give"> <button id="give">Give coins</button> <button id="giveGold">Give gold</button><hr><div>Player</div><select id="who" hidden></select><div id="plist" style="max-height:140px;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:4px;padding:4px;border:2px solid var(--pick);border-radius:8px"></div><br><select id="gun" aria-label="Shooter"></select> <button id="giveGun">Give shooter</button><br><input id="newScore" type="number" min="0" placeholder="Score" aria-label="New score"> <button id="setScore">Set score</button><br><button id="del">Delete account</button><hr><input id="newWave" type="number" min="1" max="999" placeholder="Wave" aria-label="Wave number"> <button id="setWave">Set wave</button><br><button id="killAll">Kill all enemies</button> <button id="getGod">Get admin blaster</button><br><select id="upg" aria-label="Upgrade"></select> <button id="giveUp">Give upgrade</button><hr><input id="cr" type="number" min="0.5" max="20" step="0.5" placeholder="Range" aria-label="Range in squares"> <input id="cdmg" type="number" min="1" placeholder="Damage" aria-label="Damage"> <button id="custom">Make custom shooter</button><br><input id="news" maxlength="120" placeholder="Message" aria-label="Announcement" style="font:inherit;font-size:16px;max-width:100%"> <button id="announce">Announce</button><hr><input id="far" maxlength="16" autocapitalize="none" placeholder="Username on another device" aria-label="Username on another device" style="font:inherit;font-size:16px;max-width:100%"><br><select id="kind" aria-label="Boss type"><option value="1">Speed boss</option><option value="2">Freeze boss</option><option value="3">Heal boss</option></select> <button id="spawn">Spawn boss</button><br><button id="godOn">God mode on</button> <button id="godOff">God mode off</button><hr><input id="tText" maxlength="60" placeholder="Text before timer" aria-label="Text before timer" style="font:inherit;font-size:16px;max-width:100%"><br><input id="tMin" type="number" min="0" placeholder="Min" aria-label="Minutes" style="width:70px;font:inherit;font-size:16px"> <input id="tSec" type="number" min="0" placeholder="Sec" aria-label="Seconds" style="width:70px;font:inherit;font-size:16px"><br><button id="tStart">Start timer</button> <button id="tStop">Stop timer</button><hr><select id="evKind" aria-label="Event" style="max-width:100%"><option value="coins">Double coins</option><option value="power">Double damage</option><option value="slow">Slow bugs</option><option value="rush">Bug rush</option></select> <button id="evStart">Start event</button><hr><button id="maze">Random maze</button><div id="gave" aria-live="polite"></div></div></div>
+<div id="store" hidden><h2>Garden shop</h2><p id="bank"></p><div class="row" style="justify-content:center"><button id="tabC">Crates</button><button id="tabU">Upgrades</button><button id="tabS">Special</button></div><div id="items"></div><button id="play">Start new game</button></div>
+<script>
+const $=id=>document.getElementById(id),x=$('c').getContext('2d');
+const T={pea:{n:'Pea shooter',c:50,i:'🫛',r:2.3,d:12,cd:.55,h:'Fast, single target'},
+water:{n:'Sprinkler',c:70,i:'💧',r:1.9,d:4,cd:.8,h:'Slows bugs'},
+chili:{n:'Chili mortar',c:110,i:'🌶️',r:2.9,d:30,cd:1.6,h:'Splash damage'},
+corn:{n:'Corn blaster',c:90,i:'🌽',r:2,d:9,cd:.22,h:'Very rapid fire'},
+cactus:{n:'Cactus sniper',c:120,i:'🌵',r:4.5,d:90,cd:1.8,h:'Huge range and damage'},
+sun:{n:'Sunflower laser',c:180,i:'🌻',r:3.5,d:60,cd:.6,h:'The strongest shooter'}};
+T.water.slow=1;T.chili.splash=1;
+const CRATES=[['Wooden',80,'water','Carrot dart 🥕,Tomato lobber 🍅,Garlic sprayer 🧄,Cucumber rifle 🥒'],
+['Bronze',150,'chili','Berry repeater 🍓,Onion bomb 🧅,Broccoli frost 🥦,Lemon zapper 🍋'],
+['Silver',250,'corn','Kiwi gatling 🥝,Pineapple grenade 🍍,Grape freezer 🍇,Eggplant cannon 🍆'],
+['Gold',400,'cactus','Cherry blaster 🍒,Melon mortar 🍉,Spore fogger 🍄,Coconut sniper 🥥'],
+['Diamond',600,'sun','Storm rod ⚡,Comet launcher ☄️,Twister 🌀,Dragon fruit 🐉'],
+['Ruby',900,'','Apple blaster 🍎,Peach bomb 🍑,Blueberry chiller 🫐,Rose sniper 🌹,Fire spitter 🔥'],
+['Emerald',1300,'','Pear popper 🍐,Avocado cannon 🥑,Clover charm 🍀,Bamboo spear 🎋,Palm thrower 🌴'],
+['Crystal',1800,'','Snow gun ❄️,Magic orb 🔮,Ice cube 🧊,Diamond lance 💎,Disco beam 🪩'],
+['Galaxy',2500,'','Star shooter ⭐,Planet smasher 🪐,Moon beam 🌙,Rocket silo 🚀,UFO zapper 🛸'],
+['Legend',3500,'','Royal crown 👑,Trident 🔱,Rainbow ray 🌈,Hero bow 🏹,Mythic blade 🗡️']].map(([name,price,first,list],tier)=>{const D=[20,30,42,55,85,130,190,270,380,550][tier],keys=first?[first]:[];
+list.split(',').forEach((s,j)=>{const w=s.split(' '),i=w.pop(),k=name+j,cd=[.25,1.4,.8,1.8,.6][j];keys.push(k);
+T[k]={n:w.join(' '),i,c:[70,95,120,145,180,220,270,330,400,500][tier],r:[2,2.5,2.3,4.2,2.8][j],cd,d:D*cd*[1,.55,.6,1,1][j],splash:j==1,slow:j==2,h:['Rapid fire','Splash damage','Slows bugs','Long range','All-rounder'][j]}});
+return{name,price,keys}});
+const GUNS='🥐 🥯 🍞 🥖 🥨 🧀 🥚 🍳 🧈 🥞 🧇 🥓 🥩 🍗 🍖 🌭 🍔 🍟 🍕 🥪 🥙 🧆 🌮 🌯 🫔 🥗 🥘 🫕 🥫 🍝 🍜 🍲 🍛 🍣 🍱 🥟 🦪 🍤 🍙 🍚 🍘 🍥 🥠 🥮 🍢 🍡 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍮 🍭 🍬 🍫 🍿 🍩 🍪 🌰 🥜 🍯 🥛 🍼 ☕ 🍵 🧃 🥤 🧋 ⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🎱 🪀 🏓 🏸 🏒 🥊 🎯 🪁 🔔 🎺 🎸 🥁 🎻 💡 🔦 🕯️ 🧲 🔧 🔨 ⚙️ 🧨 🎈 🎉 🎁 🏆 🧸 🪄 🎲 ♟️ 🧩 🛡️ 📯 🔩 🪛 ⛏️ 🪓 🎷 🪗 🪕 🪘 📣 🔭 🔬 🧪 ⏰ 🧯'.split(' ');
+'Lava Ocean Storm Jungle Desert Arctic Shadow Solar Lunar Candy Toxic Thunder Frost Magma Coral Nebula Phantom Titan Phoenix Kraken Quantum Cosmic Ancient Divine Ultimate Blaze Tidal Cyclone Savage Glacier Eclipse Venom Plasma Obsidian Sapphire Aurora Void Meteor Dragonfire Celestial Mythic Infernal Galactic Eternal Supreme Primal Radiant Vortex Comet Crimson Emerald-Fire Stellar Omega Immortal Godly Alpha Blizzard Inferno Tempest Onyx Ruby-Star Starfall Warlord Legendary Infinity'.split(' ').concat(['Mega','Hyper'].flatMap(p=>'Lava Ocean Storm Jungle Desert Arctic Shadow Solar Lunar Candy Toxic Thunder Frost Magma Coral Nebula Phantom Titan Phoenix Kraken Quantum Cosmic Ancient Divine Ultimate'.split(' ').map(n=>p+'-'+n))).concat('Zenith Apex Pinnacle Monarch Emperor Overlord Paragon Ascended Almighty Unstoppable'.split(' ')).forEach((name,t)=>{const D=550*Math.pow(1.12,t+1),keys=[];
+['blaster','bomber','freezer','sniper','cannon'].forEach((w,j)=>{const k='x'+t+'_'+j,cd=[.25,1.4,.8,1.8,.6][j];keys.push(k);
+T[k]={n:name+' '+w,i:GUNS[(t*5+j)%125],tint:t>=25?(t-25)*18+1:0,c:520+20*t,r:[2,2.5,2.3,4.2,2.8][j],cd,d:D*cd*[1,.55,.6,1,1][j],splash:j==1,slow:j==2,h:['Rapid fire','Splash damage','Slows bugs','Long range','All-rounder'][j]}});
+CRATES.push({name,price:4000+500*t,keys})});
+let tab='crates';
+const MAPS=[{n:'Garden',road:'#b98a58',a:'#79ad4f',b:'#84b857',P:[[-1,1],[2,1],[2,6],[5,6],[5,2],[8,2],[8,7],[10,7],[10,4],[12,4]]},
+{n:'Desert',road:'#a8713f',a:'#e6c678',b:'#edd08a',P:[[-1,7],[3,7],[3,1],[7,1],[7,6],[9,6],[9,4],[12,4]]},
+{n:'Snow',road:'#8fa6b8',a:'#e4eef5',b:'#f2f8fc',P:[[-1,4],[1,4],[1,1],[4,1],[4,7],[7,7],[7,1],[10,1],[10,4],[12,4]]}];
+let map=0,P;const road=new Set;
+function useMap(i){map=i;P=MAPS[i].P;road.clear();P.slice(1).forEach((b,j)=>{let[a,c]=P[j];road.add(a+','+c);while(a!=b[0]||c!=b[1]){a+=Math.sign(b[0]-a);c+=Math.sign(b[1]-c);road.add(a+','+c)}})}
+useMap(0);
+let gold,lives,wave,towers,bugs,shots,queue,timer,pick,sel,speed=1,over,busy,score,bank=0,up={gold:0,lives:0,dmg:0},own={pea:1},got='';
+let user=null,users={},scores={};
+try{scores=JSON.parse(localStorage.getItem('gardenScores'))||{}}catch(e){}
+try{users=JSON.parse(localStorage.getItem('gardenUsers'))||{}}catch(e){}
+const save=()=>{if(!user)return;try{localStorage.setItem('garden:'+user,JSON.stringify({bank,up,own}))}catch(e){}};
+const ITEMS={gold:'💰 Seed money: +40 starting gold',lives:'❤️ Sturdy fence: +5 lives',dmg:'💪 Fertilizer: +10% tower damage',range:'🔭 Tall stakes: +5% range',rate:'⚡ Quick hands: 6% faster firing',bounty:'🎀 Bounty: +10% gold per kill',coin:'🪙 Lucky clover: +10% coins per kill',slow:'🍯 Sticky paths: bugs 4% slower',bonus:'🎁 Harvest: +15 gold per wave',sale:'🏷️ Seed sale: planting 5% cheaper'};
+const price=k=>Math.round(T[k].c*(1-.05*(up.sale||0))*(up.half>0?.5:1));
+const clock=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+T.god={n:'Admin blaster',i:'😎',c:0,r:20,d:Infinity,cd:.1,h:'Infinite damage, whole board'};
+let freeze=0,cdF=0,cdN=0;
+function shop(){$('store').hidden=false;$('bank').textContent=`Last score: ${score}. You have 🪙 ${bank} coins. Purchases are permanent.`;$('items').innerHTML='';
+$('tabC').setAttribute('aria-pressed',tab=='crates');$('tabU').setAttribute('aria-pressed',tab=='upgrades');$('tabS').setAttribute('aria-pressed',tab=='special');
+if(tab=='special')for(const[k,label,cost=200,secs=300]of[['x2','🧪 2× coins potion (5 minutes)'],['half','⚗️ Half-price shooters potion (5 minutes)'],['power','💥 Damage potion (2 minutes)',300,120],['shield','🛡️ Shield potion (1 minute)',300,60],['crawl','🐢 Slow potion (2 minutes)',300,120]]){const b=document.createElement('button'),left=Math.ceil(up[k]||0);b.textContent=`${label} 🪙 ${cost}${left?` (${clock(left)} left)`:''}`;b.disabled=bank<cost;b.onclick=()=>{bump('o');bank-=cost;up[k]=(up[k]||0)+secs;save();shop()};$('items').append(b)}
+if(tab=='special'){const m=document.createElement('button');m.textContent='❓ Mystery potion 🪙 150';m.disabled=bank<150;m.onclick=()=>{bump('o');bank-=150;const r=Math.floor(Math.random()*6);
+if(r==5){const c=50+Math.floor(Math.random()*151);bank+=c;got=`❓ You got ${c} coins! `}else{const[k,n,secs]=[['x2','2× coins',300],['half','half price',300],['power','2× damage',120],['shield','a shield',60],['crawl','slow bugs',120]][r];up[k]=(up[k]||0)+secs;got=`❓ You got ${n}! `}
+save();shop()};$('items').append(m);$('bank').textContent=got+$('bank').textContent}
+if(tab=='upgrades')for(const k in ITEMS){const l=up[k]||0,c=60*(l+1),b=document.createElement('button');b.textContent=`${ITEMS[k]} (owned ${l}/5) ${l<5?'🪙 '+c:'Maxed'}`;b.disabled=l>=5||bank<c;b.onclick=()=>{bank-=c;up[k]=l+1;save();shop()};$('items').append(b)}
+if(tab=='crates')CRATES.forEach(({name,price,keys})=>{const left=keys.filter(k=>!own[k]),cr=document.createElement('button');
+cr.textContent=`📦 ${name} crate (${5-left.length}/5): ${keys.map(k=>T[k].i).join(' ')} ${left.length?'🪙 '+price:'All owned'}`;cr.disabled=!left.length||bank<price;
+cr.onclick=()=>{const k=left[Math.floor(Math.random()*left.length)];bank-=price;own[k]=1;got=`📦 You got the ${T[k].i} ${T[k].n}! `;save();shop()};
+$('items').append(cr)});
+$('bank').textContent=got+$('bank').textContent}
+function reset(){preview=null;pops=[];paused=false;earned=0;shown=false;startBest=(scores['u_'+user]||{}).score||0;$('pause').textContent='⏸️ Pause';freeze=cdF=cdN=0;gold=160+40*up.gold;lives=20+5*up.lives;score=0;ui.key=null;wave=0;towers=[];bugs=[];shots=[];queue=[];timer=0;pick='pea';sel=null;over='';busy=false;ui()}
+const stat=t=>{const b=T[t.k],l=t.l-1;return{d:b.d*(1+.9*l)*(1+.1*up.dmg)*(up.power>0||ev.k=='power'?2:1),r:(b.r+Math.min(.2*l,1.5))*(1+.05*(up.range||0)),cd:b.cd*Math.max(.5,1-.07*l)*(1-.06*(up.rate||0))}};
+const upCost=t=>Math.round(T[t.k].c*.9*Math.pow(1.5,t.l-1));
+function ui(){
+giftLabel();
+if(user&&score>((scores['u_'+user]||{}).score||0)){scores['u_'+user]={name:user,score,wave};try{localStorage.setItem('gardenScores',JSON.stringify(scores))}catch(e){}}
+$('score').textContent=`⭐ Score: ${score}`;
+$('stats').textContent=`💰 ${gold} gold   ❤️ ${isGod()?'∞':lives} lives   🌊 wave ${wave} of 999`;
+$('go').textContent=busy?'Wave in progress':'Send next wave';$('go').disabled=busy||!!over;
+refreshPrize();
+const key=[sel&&sel.aim,daily,String(up.fav),up.half>0,own.custom&&[own.custom.r,own.custom.d],own.prize&&[T.prize.n,T.prize.d,T.prize.cd],pick,over,sel&&[sel.x,sel.y,sel.l,sel.l<3&&gold>=upCost(sel)]].join();if(key===ui.key)return;ui.key=key;
+const st=$('shop').scrollTop;$('shop').innerHTML='';
+for(const k in T){if(!own[k])continue;const b=document.createElement('button');b.textContent=`${T[k].i} ${T[k].n} (${price(k)})`;b.setAttribute('aria-pressed',pick==k&&!sel);b.onclick=()=>{pick=k;sel=null;ui()};$('shop').append(b)}$('shop').scrollTop=st;
+const I=$('info');I.innerHTML='';const say=s=>{const e=document.createElement('span');e.textContent=s;I.append(e)};
+const btn=(s,f,off)=>{const e=document.createElement('button');e.textContent=s;e.disabled=off;e.onclick=f;I.append(e)};
+if(over)say(over);
+else if(sel){const s=stat(sel);say(`${T[sel.k].n}, level ${sel.l}. Damage ${Math.round(s.d)}, range ${s.r.toFixed(1)}.`);
+btn(`Upgrade (${upCost(sel)})`,()=>{const c=upCost(sel);gold-=c;sel.spent+=c;sel.l++;bump('u');ui()},gold<upCost(sel)||rule()==3);
+btn(`Aim: ${{strong:'strongest',close:'closest'}[sel.aim]||'first'}`,()=>{sel.aim=sel.aim=='strong'?'close':sel.aim=='close'?'':'strong';ui()});
+btn(`Sell (+${Math.floor(sel.spent*.7)})`,()=>{gold+=Math.floor(sel.spent*.7);towers=towers.filter(t=>t!=sel);sel=null;ui()})}
+else say(`${T[pick].h}. Tap grass to see the range, then tap again to plant. Tap a tower to upgrade or sell it.`);
+$('go').textContent=busy?'Wave in progress':'Send next wave';$('go').disabled=busy||!!over}
+const BUGS='🐛 🐜 🐝 🐞 🦗 🕷️ 🦂 🦟 🪰 🪱 🦋 🪲 🪳 🐁 🐀 🐹 🐇 🐿️ 🦔 🦇 🐸 🐢 🐍 🦎 🐦 🐤 🐔 🦆 🦅 🦉 🐧 🦃 🦨 🦝 🦊 🐺 🐗 🐴 🦌 🐮 🐷 🐐 🐑 🐒 🦍 🐘 🦏 🦛 🐊 🦖'.split(' ');
+$('go').onclick=()=>{wave++;busy=true;const n=Math.min(7+wave,30);for(let i=0;i<n;i++){const id=((wave-1)*3+i%3)%750,[h,v]=[[1,1.2],[.6,2.1],[1.8,.85],[1,1.5],[1.3,1]][id%5];queue.push({i:BUGS[id%50],tint:Math.floor(id/50),hp:32*(1+.25*(wave-1)+.004*(wave-1)**2)*h,v,g:Math.min(6+Math.floor(wave/3),30)})}
+if(wave%3==0){const n=wave/3;queue.push({i:'🐌',hp:300*Math.pow(n,1.2),v:Math.min(.75+.07*n,1.6),g:Math.min(60+20*n,300),boss:n})}if(wave%25==0){const k=wave/25;queue.push({i:'🐲',hp:3000*Math.pow(k,1.3),v:.6,g:400,boss:k,giant:true});note('🐲 A giant boss is coming!')}ui()};
+$('fast').onclick=()=>{speed=speed==1?2:speed==2?3:1;$('fast').textContent=`Speed ${speed}×`};
+$('again').onclick=()=>{bank+=40;got='🪙 +40 coins for ending the round! ';save();shop()};
+$('play').onclick=()=>{got='';$('store').hidden=true;reset()};
+$('c').onclick=e=>{if(over)return;const r=e.target.getBoundingClientRect(),cx=Math.floor((e.clientX-r.left)/r.width*12),cy=Math.floor((e.clientY-r.top)/r.height*9);
+const t=towers.find(t=>t.x==cx&&t.y==cy);
+if(t)sel=sel==t?null:t;else if(sel)sel=null;else if(!road.has(cx+','+cy)&&!(rule()==0&&towers.length>=5)&&confirmSpot(cx,cy)){gold-=price(pick);bump('p');towers.push({k:pick,x:cx,y:cy,l:1,w:0,spent:price(pick)})}ui()};
+function step(dt){
+if(over||!$('store').hidden||!$('login').hidden||!$('board').hidden||!$('coll').hidden||!$('howto').hidden||!$('ach').hidden||!$('prof').hidden||!$('fuse').hidden||paused)return;
+freeze-=dt;cdF-=dt/speed;cdN-=dt/speed;tickEvent(dt/speed);
+for(const k of ['x2','half','power','shield','crawl'])if(up[k]>0){up[k]=Math.max(0,up[k]-dt/speed);if(!up[k]){save();ui()}}
+if(busy)gap=1.5;else if(auto&&wave>0&&(gap-=dt)<=0)$('go').onclick();
+timer-=dt;if(queue.length&&timer<=0){bugs.push({...queue.shift(),max:0,x:P[0][0],y:P[0][1],p:1,slow:0,done:0});const b=bugs[bugs.length-1];b.hp*=rule()==2?1.5:1;b.max=b.hp;timer=.65}
+for(const b of bugs){b.slow-=dt;let m=b.v*(b.slow>0?(b.boss?.75:.5):1)*(1-.04*(up.slow||0))*(up.crawl>0||ev.k=='slow'?.5:1)*(ev.k=='rush'?1.5:1)*(rule()==1?1.4:1)*(freeze>0?0:1)*(b.rush>0?1.6:1)*dt;b.rush-=dt;if(b.boss&&freeze<=0)power(b,dt);
+while(m>0&&b.p<P.length){const[a,c]=P[b.p],d=Math.hypot(a-b.x,c-b.y);if(d<=m){b.x=a;b.y=c;m-=d;b.p++}else{b.x+=(a-b.x)/d*m;b.y+=(c-b.y)/d*m;m=0}b.done+=1e-3}
+b.done=b.p*100-Math.hypot(P[Math.min(b.p,P.length-1)][0]-b.x,P[Math.min(b.p,P.length-1)][1]-b.y)}
+for(const t of towers){t.w-=dt;if((t.stun-=dt)>0||t.w>0)continue;const s=stat(t);let best;
+let val=-1e18;for(const b of bugs){if(b.hp<=0||b.p>=P.length)continue;const d=Math.hypot(b.x-t.x,b.y-t.y),v=t.aim=='strong'?b.hp:t.aim=='close'?-d:b.done;if(d<=s.r&&v>val){val=v;best=b}}
+if(!best)continue;t.w=s.cd;if(performance.now()-lastShot>120){lastShot=performance.now();sfx(900,.03,.02)}
+const hit=T[t.k].splash?bugs.filter(b=>Math.hypot(b.x-best.x,b.y-best.y)<1.1):[best];
+for(const b of hit){b.hp-=s.d;if(pops.length<60)pops.push({x:b.x+(Math.random()-.5)*.4,y:b.y,d:s.d,life:.7});if(T[t.k].slow)b.slow=1+.4*t.l}
+shots.push({a:t.x,b:t.y,c:best.x,d:best.y,k:t.k,life:.12})}
+let changed=false;
+bugs=bugs.filter(b=>{if(b.hp<=0){sfx(b.boss?110:420,b.boss?.5:.07);gold+=Math.round(b.g*(1+.1*(up.bounty||0))*(ev.k=='rush'?2:1));score+=b.g*10;const c=Math.round(b.g*(1+.1*(up.coin||0))*(up.x2>0||ev.k=='coins'?2:1));bank+=c;earned+=c;bump('k');if(b.boss)bump('b');changed=true;return false}if(b.p>=P.length){if(!isGod()&&!(up.shield>0))lives-=b.boss?Math.min(3+b.boss,8):1;changed=true;return false}return true});
+shots=shots.filter(s=>(s.life-=dt)>0);pops=pops.filter(p=>(p.life-=dt/speed)>0);
+if(lives<=0){lives=0;over='The bugs ate the garden. Press End round to try again.';busy=false;changed=true}
+else if(busy&&!queue.length&&!bugs.length){busy=false;gold+=20+wave*3+15*(up.bonus||0);score+=100*wave;const pay=Math.round((50+10*Math.floor((wave-1)/5))*(up.x2>0||ev.k=='coins'?2:1));bank+=pay;earned+=pay;note(`Wave ${wave} cleared: +${pay} coins`);sfx(660,.25);(up.stats=up.stats||{}).w=Math.max(up.stats.w||0,wave);if(daily&&wave==10&&up.dailyDone!==today()){up.dailyDone=today();bank+=150;earned+=150;note('Daily challenge complete: +150 coins!')}save();changed=true;if(wave>=999)over='You saved the garden! All 999 waves cleared.'}
+if(changed)ui()}
+const C=v=>v*80+40;
+function emoji(s,a,b,n){x.font=n+'px serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#000';x.fillText(s,a,b)}
+function draw(){
+for(let i=0;i<12;i++)for(let j=0;j<9;j++){x.fillStyle=road.has(i+','+j)?MAPS[map].road:(i+j)%2?MAPS[map].a:MAPS[map].b;x.fillRect(i*80,j*80,80,80)}
+emoji('🥬',C(11),C(4),60);
+for(const t of towers){x.fillStyle=['#e8d9b0','#c9d3dc','#f2b632'][Math.min(t.l,3)-1];x.beginPath();x.arc(C(t.x),C(t.y),34,0,7);x.fill();if(T[t.k].tint){x.strokeStyle=`hsl(${T[t.k].tint} 90% 50%)`;x.lineWidth=8;x.stroke()}emoji(T[t.k].i,C(t.x),C(t.y),42);x.fillStyle='#22331f';x.fillRect(C(t.x)+8,C(t.y)+14,30,24);x.fillStyle='#fff';x.font='20px sans-serif';x.fillText(t.l,C(t.x)+23,C(t.y)+27)}
+if(sel){x.fillStyle='#fff3';x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(C(sel.x),C(sel.y),stat(sel).r*80,0,7);x.fill();x.stroke()}
+for(const b of bugs){const n=b.giant?110:b.boss?70:46,a=C(b.x),c=C(b.y),w=(b.x+b.y)*9;x.save();x.translate(a,c-Math.abs(Math.sin(w))*10);x.rotate(Math.sin(w)*.25);const[tx,ty]=P[Math.min(b.p,P.length-1)],dx=tx-b.x,dy=ty-b.y;if(Math.abs(dy)>Math.abs(dx))x.rotate(dy>0?-Math.PI/2:Math.PI/2);else if(dx>0)x.scale(-1,1);x.scale(1+.1*Math.cos(w*2),1-.1*Math.cos(w*2));if(b.tint){x.fillStyle=`hsla(${b.tint*26},95%,55%,.65)`;x.beginPath();x.arc(0,0,n*.6,0,7);x.fill()}emoji(b.i,0,0,n);x.restore();x.fillStyle='#222';x.fillRect(a-28,c-n/2-10,56,7);x.fillStyle=b.slow>0?'#6cd3ff':'#ff5a45';x.fillRect(a-28,c-n/2-10,56*Math.max(0,b.hp/b.max),7)}
+for(const t of towers)if(t.stun>0)emoji('🧊',C(t.x),C(t.y),56);
+for(const s of shots){x.strokeStyle=T[s.k].splash?'#ff5a2a':T[s.k].slow?'#8fdcff':'#e4ff7a';x.lineWidth=6;x.beginPath();x.moveTo(C(s.a),C(s.b));x.lineTo(C(s.c),C(s.d));x.stroke();if(T[s.k].splash){x.beginPath();x.arc(C(s.c),C(s.d),80,0,7);x.stroke()}}}
+let last=0;
+function loop(t){const dt=Math.min((t-last)/1000,.05);last=t;for(let i=0;i<speed;i++)step(dt);draw();drawPreview();drawPops();skills();requestAnimationFrame(loop)}
+$('admin').onclick=()=>{$('panel').hidden=!$('panel').hidden;$('gave').textContent=$('wrong').textContent=$('pw').value='';$('lock').hidden=false;$('tools').hidden=true};
+const unlock=()=>{if($('pw').value==='shore4life'){$('lock').hidden=true;$('tools').hidden=false;fill()}else $('wrong').textContent='Wrong password.';$('pw').value=''};
+$('unlock').onclick=unlock;$('pw').onkeydown=e=>{if(e.key=='Enter')unlock()};
+$('give').onclick=()=>{const n=Math.floor(Number($('amt').value));if(!(n>0)){$('gave').textContent='Type a number above 0.';return}
+if(toOther({t:'coins',n}))return;bank+=n;save();$('gave').textContent=`Added ${n} coins. You have ${bank}.`;if(!$('store').hidden)shop()};
+$('giveGold').onclick=()=>{const n=Math.floor(Number($('amt').value));if(!(n>0)){$('gave').textContent='Type a number above 0.';return}
+if(toOther({t:'gold',n}))return;gold+=n;ui();$('gave').textContent=`Added ${n} gold. You have ${gold}.`};
+let auto=false,gap=1.5;
+$('auto').onclick=()=>{auto=!auto;$('auto').textContent=`Auto start: ${auto?'on':'off'}`;$('auto').setAttribute('aria-pressed',auto)};
+let sure=0;
+$('wipe').onclick=()=>{const b=$('wipe');if(!sure){b.textContent='Tap again to erase all';sure=setTimeout(()=>{sure=0;b.textContent='Reset everything'},3000);return}
+clearTimeout(sure);sure=0;dropRun();b.textContent='Reset everything';bank=100;up={gold:0,lives:0,dmg:0,gift:1};own={pea:1};got='';save();
+if(auto)$('auto').onclick();speed=1;$('fast').textContent='Speed 1×';$('panel').hidden=true;reset()};
+async function enter(create){const name=$('name').value.trim().toLowerCase(),pass=$('pass').value,say=t=>$('msg').textContent=t;
+if(!/^[a-z0-9_]{3,16}$/.test(name))return say('Username needs 3 to 16 letters, numbers or _.');
+if(pass.length<4)return say('Password needs at least 4 characters.');
+const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(name+':'+pass)))).join('.'),id='u_'+name;
+if(create){if(users[id])return say('That username is taken.');users[id]=hash;try{localStorage.setItem('gardenUsers',JSON.stringify(users));const old=localStorage.getItem('garden');if(old){localStorage.setItem('garden:'+name,old);localStorage.removeItem('garden')}}catch(e){}}
+else if(users[id]!==hash)return say('Wrong username or password.');
+user=name;bank=0;up={gold:0,lives:0,dmg:0};own={pea:1};got='';
+try{const s=JSON.parse(localStorage.getItem('garden:'+name));if(s){bank=s.bank||0;Object.assign(up,s.up);Object.assign(own,s.own)}}catch(e){}
+if(!up.gift){bank+=100;up.gift=1;save()}
+if(auto)$('auto').onclick();speed=1;$('fast').textContent='Speed 1×';$('pass').value='';say('');$('login').hidden=true;reset();if(!up.seen)help();loginReward();if(create)openProfile()}
+$('signin').onclick=()=>enter(false);$('signup').onclick=()=>enter(true);
+$('pass').onkeydown=e=>{if(e.key=='Enter')enter(false)};
+$('logout').onclick=()=>{save();user=null;$('panel').hidden=true;$('store').hidden=true;$('login').hidden=false};
+$('top').onclick=()=>{const list=Object.keys(users).map(id=>scores[id]||{name:id.slice(2),score:0,wave:0}).sort((a,b)=>b.score-a.score);$('ranks').innerHTML='';
+for(const s of list){const li=document.createElement('li');li.textContent=`${s.name}: ${s.score} points (wave ${s.wave})`;const pr=read('gardenProfile:'+s.name,null);if(pr){const img=new Image,d=document.createElement('div');img.alt='';img.width=img.height=72;img.style.cssText='display:inline-block;vertical-align:middle;margin-right:12px;background:#fff;border-radius:50%';if(String(pr.img).startsWith('data:image/'))img.src=pr.img;d.textContent=pr.d||'';d.style.cssText='font-size:1rem;font-weight:400;max-width:260px;overflow-wrap:anywhere';li.append(d);if(img.src)li.prepend(img)}$('ranks').append(li)}
+if(!list.length)$('ranks').textContent='No scores yet. Squash some bugs!';$('board').hidden=false};
+$('close').onclick=()=>{$('board').hidden=true};
+const opt=(sel,v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;$(sel).append(o)};
+function fill(){$('who').innerHTML=$('gun').innerHTML='';opt('who','*','All players');for(const id in users){const n=id.slice(2);opt('who',n,n)}$('who').value=user;
+opt('gun','all','All shooters');for(const k in T)if(k!='prize'&&k!='custom'&&!k.startsWith('fz'))opt('gun',k,T[k].i+' '+T[k].n);
+$('upg').innerHTML='';opt('upg','all','All upgrades (max)');for(const k in ITEMS)opt('upg',k,ITEMS[k]);players()}
+function players(){const box=$('plist'),top=box.scrollTop;box.innerHTML='';for(const o of $('who').options){const b=document.createElement('button');b.textContent=o.text;b.setAttribute('aria-pressed',o.value===$('who').value);b.onclick=()=>{$('who').value=o.value;players()};box.append(b)}box.scrollTop=top}
+const told=t=>$('gave').textContent=t;
+$('giveGun').onclick=()=>{const n=$('who').value,g=$('gun').value,keys=g=='all'?Object.keys(T).filter(k=>k!='prize'&&k!='custom'&&!k.startsWith('fz')):[g];if(!users['u_'+n])return;
+if(n==user){keys.forEach(k=>own[k]=1);save();ui.key=null;ui();if(!$('store').hidden)shop()}else if(!gift(n,{t:'gun',k:g}))return told('Could not save.');
+told(`${n==user?'Gave':'Sent'} ${g=='all'?'all shooters':T[g].n} to ${n}${n==user?'':"'s gifts"}.`)};
+const putScores=()=>{try{localStorage.setItem('gardenScores',JSON.stringify(scores))}catch(e){}};
+$('setScore').onclick=()=>{const n=$('who').value,id='u_'+n,v=Math.floor(Number($('newScore').value));if(!users[id])return;if($('newScore').value===''||!(v>=0))return told('Type a score of 0 or more.');
+scores[id]={name:n,score:v,wave:n==user?wave:(scores[id]||{}).wave||0};putScores();if(n==user)score=v;ui();told(`${n}'s score is now ${v}.`)};
+let armed='';
+$('del').onclick=()=>{const n=$('who').value,id='u_'+n;if(!users[id])return;if(armed!=n){armed=n;setTimeout(()=>armed='',3000);return told(`Tap again to delete ${n} for good.`)}
+armed='';delete users[id];delete scores[id];putScores();try{localStorage.setItem('gardenUsers',JSON.stringify(users));localStorage.removeItem('garden:'+n);localStorage.removeItem('gardenGift:'+n);localStorage.removeItem('gardenRun:'+n);localStorage.removeItem('gardenProfile:'+n)}catch(e){}
+if(n==user){user=null;$('panel').hidden=true;$('store').hidden=true;$('login').hidden=false;$('msg').textContent='That account was deleted.'}else{fill();told(`Deleted ${n}.`)}};
+$('tabC').onclick=()=>{tab='crates';shop()};$('tabU').onclick=()=>{tab='upgrades';shop()};
+const killAll=()=>bugs.forEach(b=>b.hp=0);
+const skill=(id,label,left)=>{const e=$(id),t=left>0?`${label} (${Math.ceil(left)}s)`:label;if(e.textContent!==t)e.textContent=t;e.disabled=left>0||!!over};
+const skills=()=>{const p=[['x2','🧪 2× coins'],['half','⚗️ Half price'],['power','💥 2× damage'],['shield','🛡️ Shield'],['crawl','🐢 Slow bugs']].filter(([k])=>up[k]>0).map(([k,n])=>`${n} ${clock(Math.ceil(up[k]))}`).join('\n');const q=(ev.left>0?`${EVENTS[ev.k]} ${Math.ceil(ev.left)}s\n`:'')+p;if($('pots').textContent!==q)$('pots').textContent=q;skill('freeze','⏸️ Time freeze',cdF);skill('nuke','💥 Wipe board',cdN)};
+$('freeze').onclick=()=>{freeze=5;cdF=120};
+$('nuke').onclick=()=>{if(!bugs.length)return;killAll();cdN=120};
+$('killAll').onclick=()=>{const n=bugs.length;killAll();$('gave').textContent=`Killed ${n} enemies.`};
+$('setWave').onclick=()=>{const n=Math.floor(Number($('newWave').value));if(!(n>=1&&n<=999)){$('gave').textContent='Type a wave from 1 to 999.';return}
+wave=n-1;bugs=[];queue=[];shots=[];busy=false;if(over&&lives>0)over='';ui.key=null;ui();$('gave').textContent=`The next wave you send is wave ${n}.`};
+$('getGod').onclick=()=>{own.god=1;pick='god';sel=null;save();ui.key=null;ui();$('gave').textContent='Admin blaster added. Tap grass to plant it.'};
+function refreshPrize(){if(!user)return;
+for(const k in own)if(k.startsWith('fz')&&typeof own[k]=='object')T[k]=own[k];
+if(own.custom)T.custom={n:'Custom shooter',i:'🛠️',c:0,r:own.custom.r,d:own.custom.d,cd:.5,h:'Your own range and damage'};
+const rank=Object.values(scores).filter(s=>s.score>0).sort((a,b)=>b.score-a.score).findIndex(s=>s.name===user);
+if(rank<0||rank>9){delete own.prize;towers=towers.filter(t=>{if(t.k!='prize')return true;gold+=t.spent;return false});if(pick=='prize')pick='pea';if(sel&&sel.k=='prize')sel=null;return}
+const more=[1,.75,.5,.25,.25,.1,.1,.1,.1,.1][rank],dps=k=>T[k].d/T[k].cd;
+const best=Object.keys(T).filter(k=>own[k]&&k!='god'&&k!='prize'&&k!='custom'&&!k.startsWith('fz')).reduce((a,k)=>dps(k)>dps(a)?k:a,'pea'),b=T[best];
+T.prize={...b,d:b.d*(1+more),n:`#${rank+1} champion`,i:rank==0?'🥇':rank==1?'🥈':rank==2?'🥉':'🏅',h:`Leaderboard prize: ${more*100}% stronger than your ${b.n}`};own.prize=1}
+$('giveUp').onclick=()=>{const n=$('who').value,g=$('upg').value;if(!users['u_'+n])return;
+const add=u=>{if(g=='all')for(const k in ITEMS)u[k]=5;else u[g]=Math.min(5,(u[g]||0)+1)};
+if(n==user){add(up);save();ui.key=null;ui();if(!$('store').hidden)shop()}else if(!gift(n,{t:'up',k:g}))return $('gave').textContent='Could not save.';
+$('gave').textContent=n==user?`Upgrade given to ${n}.`:`Upgrade sent to ${n}'s gifts.`};
+$('custom').onclick=()=>{const r=Number($('cr').value),d=Number($('cdmg').value);if(!(r>=.5&&r<=20&&d>=1&&d<1e12)){$('gave').textContent='Range: 0.5 to 20 squares. Damage: 1 or more.';return}
+own.custom={r,d};pick='custom';sel=null;save();ui.key=null;ui();$('gave').textContent='Custom shooter ready. Tap grass to plant it.'};
+$('tabS').onclick=()=>{tab='special';shop()};addEventListener('pagehide',save);
+for(const[b,f]of[['eye','pass'],['eye2','pw']])$(b).onclick=()=>{const hide=$(f).type=='text';$(f).type=hide?'password':'text';$(b).textContent=hide?'Show':'Hide'};
+function inbox(n){try{return JSON.parse(localStorage.getItem('gardenGift:'+n))||[]}catch(e){return[]}}
+function gift(n,g){try{localStorage.setItem('gardenGift:'+n,JSON.stringify([...inbox(n),g]));return true}catch(e){return false}}
+function toOther(g){const p=$('who').value;if(!p||p==user)return false;$('gave').textContent=gift(p,g)?`Sent to ${p}'s gifts.`:'Could not save.';return true}
+function giftLabel(){const n=user?inbox(user).length:0;$('gifts').textContent=n?`🎁 Gifts (${n})`:'🎁 Gifts'}
+$('gifts').onclick=()=>{const list=user?inbox(user):[];if(!list.length){$('got').textContent='No gifts right now.'}else{
+for(const g of list){if(g.t=='coins')bank+=g.n;if(g.t=='gold')gold+=g.n;
+if(g.t=='gun')(g.k=='all'?Object.keys(T).filter(k=>k!='prize'&&k!='custom'&&!k.startsWith('fz')):[g.k]).forEach(k=>own[k]=1);
+if(g.t=='up')for(const k of g.k=='all'?Object.keys(ITEMS):[g.k])up[k]=g.k=='all'?5:Math.min(5,(up[k]||0)+1)}
+try{localStorage.removeItem('gardenGift:'+user)}catch(e){}save();$('got').textContent=`Claimed ${list.length} gift${list.length>1?'s':''}!`;ui.key=null;ui();if(!$('store').hidden)shop()}
+setTimeout(()=>$('got').textContent='',2500)};
+let news=null,seen=0,hideT;
+function shout(m){if(!m||typeof m.text!=='string'||!(m.at>seen)||Date.now()-m.at>600000)return;seen=m.at;$('shout').textContent='📢 '+m.text.slice(0,120);$('shout').hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>$('shout').hidden=true,8000)}
+$('shout').onclick=()=>{$('shout').hidden=true};
+(async()=>{try{const db=window.claude&&await window.claude.use('db');if(!db)return;news=db.doc('news/current');
+godDoc=db.doc('news/god');godDoc.onSnapshot(d=>{cloudGod=d.exists?d.data():{};ui()},()=>{});
+clockDoc=db.doc('news/timer');clockDoc.onSnapshot(d=>{if(d.exists)setClock(d.data())},()=>{});
+eventDoc=db.doc('news/event');eventDoc.onSnapshot(d=>{if(!d.exists)return;const m=d.data();if(user&&(m.who=='*'||m.who==user)&&m.at>ev.at&&Date.now()-m.at<30000){startEvent(m.k);ev.at=m.at}},()=>{});
+
+bossDoc=db.doc('news/boss');bossDoc.onSnapshot(d=>{if(!d.exists)return;const m=d.data();if(user&&(m.who=='*'||m.who==user)&&m.at>bossSeen&&Date.now()-m.at<30000){bossSeen=m.at;spawnBoss(m.kind)}},()=>{});news.onSnapshot(s=>{if(s.exists)shout(s.data())},()=>{})}catch(e){}})();
+addEventListener('storage',e=>{if(e.key=='gardenNews')try{shout(JSON.parse(e.newValue))}catch(x){}});
+$('announce').onclick=async()=>{const text=$('news').value.trim();if(!text)return $('gave').textContent='Type a message first.';const m={text,at:Date.now()};shout(m);
+try{localStorage.setItem('gardenNews',JSON.stringify(m))}catch(e){}
+if(!news)return $('gave').textContent='Shown in this browser only. Online sending is not available here.';
+try{await news.set(m);$('gave').textContent='Announcement sent.'}catch(e){$('gave').textContent='Only the game’s owner can announce to other devices.'}};
+for(const id of['give','giveGold','giveGun','giveUp','setScore','del']){const one=$(id).onclick;$(id).onclick=()=>{
+if($('who').value!='*')return one();
+if(id=='del')return $('gave').textContent='Pick one player to delete an account.';
+const names=Object.keys(users).map(k=>k.slice(2));
+for(const n of names){$('who').value=n;$('gave').textContent='';one();if(/^(Type|Could)/.test($('gave').textContent))break}
+$('who').value='*';if(!/^(Type|Could)/.test($('gave').textContent))$('gave').textContent=`Done for all ${names.length} players.`}}
+let ac,lastShot=0,quiet=false,noteT;
+try{quiet=localStorage.getItem('gardenMute')=='1'}catch(e){}
+function sfx(f,len,vol=.07){if(quiet||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f/2,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len)}
+addEventListener('pointerdown',()=>{try{ac=ac||new AudioContext;ac.resume()}catch(e){}});
+function note(t){$('got').textContent=t;clearTimeout(noteT);noteT=setTimeout(()=>$('got').textContent='',2500)}
+function power(b,dt){b.pt=(b.pt===undefined?3:b.pt)-dt;if(b.pt>0)return;b.pt=6;const near=o=>Math.hypot(o.x-b.x,o.y-b.y)<3;for(const kind of b.giant?[0,1,2]:[(b.boss-1)%3]){
+if(kind==0){bugs.filter(near).forEach(o=>o.rush=2.5);note('💨 Boss power: speed rush!')}
+else if(kind==1){towers.filter(near).forEach(t=>t.stun=2.5);note('🧊 Boss power: shooters frozen!')}
+else{bugs.filter(o=>o!==b&&near(o)).forEach(o=>o.hp=Math.min(o.max,o.hp+o.max*.2));note('💚 Boss power: healing nearby bugs!')}}
+if(b.giant)note('🐲 Giant boss used all its powers!');
+sfx(160,.6,.15)}
+const mapLabel=()=>$('mapBtn').textContent=`🗺️ Map: ${MAPS[map].n}`,muteLabel=()=>$('mute').textContent=quiet?'🔇 Sound off':'🔊 Sound on';
+$('mapBtn').onclick=()=>{if(wave>0)return note('Change maps before wave 1. Tap End round first.');for(const t of towers)gold+=t.spent;towers=[];sel=null;useMap((map+1)%MAPS.length);mapLabel();ui.key=null;ui()};
+$('mute').onclick=()=>{quiet=!quiet;muteLabel();try{localStorage.setItem('gardenMute',quiet?'1':'0')}catch(e){}};
+mapLabel();muteLabel();
+let godDoc=null,bossDoc=null,cloudGod={},bossSeen=0;
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function isGod(){return !!user&&!!(read('gardenGod',{})['u_'+user]||cloudGod.all||(cloudGod.names||[]).includes(user))}
+function spawnBoss(k){if(over)return;const hp=300*(1+wave/10);bugs.push({i:'\ud83d\udc0c',hp,max:hp,v:.8,g:60,boss:k,x:P[0][0],y:P[0][1],p:1,slow:0,done:0});note('\ud83d\udc0c A boss appeared!');sfx(160,.6,.15)}
+const target=()=>$('far').value.trim().toLowerCase()||$('who').value;
+const here=t=>t=='*'?Object.keys(users).map(k=>k.slice(2)):users['u_'+t]?[t]:[];
+async function online(doc,data,done){if(!doc)return $('gave').textContent=done+' This browser only.';try{await doc.set(data);$('gave').textContent=done}catch(e){$('gave').textContent=done+' This browser only: just the game’s owner can reach other devices.'}}
+$('spawn').onclick=()=>{const t=target(),k=Number($('kind').value),at=Date.now();bossSeen=at;
+for(const n of here(t))if(n==user)spawnBoss(k);else write('gardenBoss:'+n,k);
+online(bossDoc,{who:t,kind:k,at},`Boss sent to ${t=='*'?'all players':t}.`)};
+function setGod(on){const t=target(),local=read('gardenGod',{});for(const n of here(t))on?local['u_'+n]=true:delete local['u_'+n];write('gardenGod',local);
+let names=(cloudGod.names||[]).filter(n=>n!=t),all=!!cloudGod.all;if(t=='*'){all=on;names=[]}else if(on)names.push(t);else if(all){all=false;names=here('*').filter(n=>n!=t)}cloudGod={all,names};ui.key=null;ui();
+online(godDoc,cloudGod,`God mode ${on?'on':'off'} for ${t=='*'?'all players':t}.`)}
+$('godOn').onclick=()=>setGod(true);$('godOff').onclick=()=>setGod(false);
+setInterval(()=>{if(!user||!$('login').hidden||!$('store').hidden)return;const k=read('gardenBoss:'+user,0);if(k){localStorage.removeItem('gardenBoss:'+user);spawnBoss(k)}},1000);
+let clockDoc=null,clockData={at:0,end:0,label:''};
+function setClock(c){if(c&&c.at>clockData.at){clockData=c;tick()}}
+function tick(){const left=Math.ceil((clockData.end-Date.now())/1000),show=left>0,el=$('timer');el.hidden=!show;document.querySelector('main').style.paddingTop=show?'56px':'';if(show)el.textContent=`${clockData.label} ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`.trim()}
+const sendClock=(c,done)=>{setClock(c);try{localStorage.setItem('gardenTimer',JSON.stringify(c))}catch(e){}online(clockDoc,c,done)};
+$('tStart').onclick=()=>{const s=Math.floor(Number($('tMin').value)*60+Number($('tSec').value));if(!(s>0&&s<=86400))return $('gave').textContent='Set a time up to 24 hours.';const at=Date.now();sendClock({at,end:at+s*1000,label:$('tText').value.trim().slice(0,60)},'Timer started.')};
+$('tStop').onclick=()=>sendClock({at:Date.now(),end:0,label:''},'Timer stopped.');
+try{setClock(JSON.parse(localStorage.getItem('gardenTimer')))}catch(e){}
+setInterval(tick,250);
+function collection(){const dps=k=>T[k].d/T[k].cd,list=Object.keys(T).filter(k=>own[k]&&!['god','custom','prize'].includes(k)).sort((a,b)=>dps(b)-dps(a));
+$('favs').textContent=`You own ${list.length}. All of them are under the board (scroll to see more). Tap one here to pick it.`;$('clist').innerHTML='';
+for(const k of list){const t=T[k],b=document.createElement('button');b.textContent=`${t.i} ${t.n}: ${Math.round(dps(k))} damage/sec, range ${t.r}, ${price(k)} gold`;b.setAttribute('aria-pressed',pick==k);
+b.onclick=()=>{pick=k;sel=null;$('coll').hidden=true;ui.key=null;ui()};$('clist').append(b)}}
+$('collBtn').onclick=()=>{collection();$('coll').hidden=false};$('collClose').onclick=()=>{$('coll').hidden=true};
+const dropRun=()=>{try{localStorage.removeItem('gardenRun:'+user)}catch(e){}};
+function saveRun(){if(user&&!over&&!busy)write('gardenRun:'+user,{map,maze:map==3?P:0,daily,gold,lives,wave,score,towers})}
+const goWave=$('go').onclick;$('go').onclick=()=>{saveRun();goWave()};
+const restart=$('again').onclick;$('again').onclick=()=>{dropRun();restart()};
+$('cont').onclick=()=>{const r=read('gardenRun:'+user,null);if(!r)return;reset();if(r.maze)MAPS[3]=mazeMap(r.maze);useMap(r.map||0);mapLabel();daily=!!r.daily;labels();({gold,lives,wave,score}=r);towers=r.towers.filter(t=>T[t.k]||t.k=='prize'||t.k=='custom');ui.key=null;ui();note('Game restored.')};
+setInterval(()=>{if(user&&wave>0){if(over)dropRun();else saveRun()}$('cont').hidden=!(user&&wave==0&&!busy&&read('gardenRun:'+user,null))},500);
+const EVENTS={coins:'🪙 Double coins',power:'💥 Double damage',slow:'🐢 Slow bugs',rush:'🏃 Bug rush (faster bugs, double gold)'};
+let ev={k:'',left:0,at:0},evIn=300,eventDoc=null;
+function startEvent(k){if(!EVENTS[k])return;ev={k,left:30,at:ev.at};note(`Event: ${EVENTS[k]}!`);sfx(520,.5,.12)}
+function tickEvent(dt){if(ev.left>0&&(ev.left-=dt)<=0)ev.k='';evIn-=dt;if(evIn<=0){evIn=300;const keys=Object.keys(EVENTS);startEvent(keys[Math.floor(Math.random()*keys.length)])}}
+$('evStart').onclick=()=>{const t=target(),k=$('evKind').value,at=Date.now();ev.at=at;
+for(const n of here(t))if(n==user)startEvent(k);else write('gardenEvent:'+n,k);
+online(eventDoc,{who:t,k,at},`Event sent to ${t=='*'?'all players':t}.`)};
+setInterval(()=>{if(!user||!$('login').hidden||!$('store').hidden)return;const k=read('gardenEvent:'+user,'');if(k){localStorage.removeItem('gardenEvent:'+user);startEvent(k)}},1000);
+let paused=false,page=0;
+const HELP=[['Stop the bugs','Tap grass to see a shooter’s range, then tap the same square again to plant it. Tap “Send next wave” to start. If too many bugs reach the cabbage, you lose.'],['Upgrade and sell','Tap a planted shooter to upgrade or sell it. Every upgrade costs more than the last.'],['Coins and the shop','Squash bugs and clear waves to earn coins. Tap End round to visit the shop for crates, upgrades and potions.'],['Watch out','A boss comes every 3 waves with a special power. Events happen every 5 minutes. Use Time freeze and Wipe board when things get rough.']];
+function showPage(){$('hTitle').textContent=HELP[page][0];$('hText').textContent=HELP[page][1];$('hNext').textContent=page==HELP.length-1?'Play':'Next'}
+function help(){page=0;showPage();$('howto').hidden=false}
+function closeHelp(){$('howto').hidden=true;up.seen=1;save()}
+$('helpBtn').onclick=help;$('hSkip').onclick=closeHelp;$('hNext').onclick=()=>{if(page<HELP.length-1){page++;showPage()}else closeHelp()};
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶️ Resume':'⏸️ Pause'};
+const menu=document.createElement('div');menu.className='row';menu.hidden=true;menu.id='menu';
+const menuBtn=document.createElement('button');menuBtn.textContent='☰ Menu';menuBtn.setAttribute('aria-expanded','false');
+$('go').parentNode.append(menuBtn);$('go').parentNode.after(menu);
+for(const id of ['fast','mapBtn','dayBtn','achBtn','fuseBtn','collBtn','top','helpBtn','mute','again','wipe','logout'])menu.append($(id));
+const showMenu=on=>{menu.hidden=!on;menuBtn.setAttribute('aria-expanded',on);menuBtn.textContent=on?'✖ Close menu':'☰ Menu';if(on)menu.scrollIntoView({block:'nearest'})};
+menuBtn.onclick=()=>showMenu(menu.hidden);
+for(const id of ['collBtn','top','helpBtn','again','logout'])$(id).addEventListener('click',()=>showMenu(false));
+const RULES=['only 5 shooters','speedy bugs','tough bugs','no upgrades'];
+let daily=false,earned=0,startBest=0,shown=false;
+const today=()=>new Date().toLocaleDateString('en-CA'),dayRule=()=>Math.floor(Date.parse(today())/864e5)%4,rule=()=>daily?dayRule():-1;
+const labels=()=>{$('dayBtn').textContent=`📅 Daily: ${RULES[dayRule()]} (${daily?'on':'off'})`};
+const early=()=>wave==0||(note('Change this before wave 1. Tap End round first.'),false);
+$('dayBtn').onclick=()=>{if(!early())return;daily=!daily;for(const t of towers)gold+=t.spent;towers=[];sel=null;labels();ui.key=null;ui();if(daily)note('Clear wave 10 for 150 coins, once a day.')};
+labels();
+setInterval(()=>{if(!user||!over||shown)return;shown=true;$('sumTitle').textContent=lives>0?'You won!':'Game over';$('sumText').textContent=`Wave reached: ${wave}\nScore: ${score}\nCoins earned: ${earned}\n${score>startBest?'🏆 New best score!':'Your best: '+startBest}`;$('sum').hidden=false},300);
+$('playAgain').onclick=()=>{$('sum').hidden=true;dropRun();reset()};
+function bump(k){const s=up.stats=up.stats||{};s[k]=(s[k]||0)+1}
+const ACH=[];
+for(const[key,label,goals]of[['k','Squash # bugs',[1,50,200,1000,5000]],['b','Beat # bosses',[1,5,15,50]],['w','Clear wave #',[1,5,10,20,50,100]],['p','Plant # shooters',[1,25,100]],['u','Upgrade # times',[1,25,100]],['own','Own # shooters',[2,5,15,50]],['s','Score # points',[1000,10000,50000]],['o','Buy # potions',[1,10]]])goals.forEach((g,i)=>ACH.push({id:key+g,key,g,text:label.replace('#',g),prize:25*(i+1)*(i+1)}));
+const progress=a=>a.key=='own'?Object.keys(own).length:a.key=='s'?Math.max(score,(scores['u_'+user]||{}).score||0):(up.stats||{})[a.key]||0;
+function achievements(){const done=up.done||[];$('achTitle').textContent=`Achievements ${done.length}/${ACH.length}`;$('alist').innerHTML='';
+for(const a of ACH){const d=done.includes(a.id),e=document.createElement('div');e.textContent=`${d?'✅':'🔒'} ${a.text} (${d?a.g:Math.min(progress(a),a.g)}/${a.g}) 🪙 ${a.prize}`;e.style.cssText='background:var(--card);border-radius:10px;padding:10px';$('alist').append(e)}}
+$('achBtn').onclick=()=>{achievements();$('ach').hidden=false;showMenu(false)};$('achClose').onclick=()=>{$('ach').hidden=true};
+setInterval(()=>{if(!user||!$('login').hidden)return;const done=up.done=up.done||[],fresh=ACH.filter(a=>!done.includes(a.id)&&progress(a)>=a.g);if(!fresh.length)return;
+for(const a of fresh){done.push(a.id);bank+=a.prize}save();note(fresh.length>1?`🏆 ${fresh.length} achievements unlocked!`:`🏆 ${fresh[0].text}: +${fresh[0].prize} coins`);if(!$('store').hidden)shop()},500);
+let pops=[];
+function drawPops(){x.save();x.font='600 30px Fredoka,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=5;x.strokeStyle='#000';x.fillStyle='#fff';
+for(const p of pops){const n=p.d===Infinity?'∞':p.d>=1e6?(p.d/1e6).toFixed(1)+'M':p.d>=1e4?Math.round(p.d/1e3)+'k':String(Math.round(p.d)),a=C(p.x),c=C(p.y)-30-(.7-p.life)*60;x.globalAlpha=Math.min(1,p.life*3);x.strokeText(n,a,c);x.fillText(n,a,c)}x.restore()}
+let preview=null;
+function confirmSpot(a,b){if(preview&&preview.x==a&&preview.y==b&&preview.k==pick){if(gold<price(pick)){note(`You need ${price(pick)} gold.`);return false}preview=null;return true}preview={x:a,y:b,k:pick};return false}
+function drawPreview(){const p=preview;if(!p)return;if(sel||p.k!=pick||road.has(p.x+','+p.y)||towers.some(t=>t.x==p.x&&t.y==p.y)){preview=null;return}
+x.save();x.fillStyle='#fff3';x.strokeStyle=gold<price(p.k)?'#ff5a45':'#fff';x.lineWidth=4;x.beginPath();x.arc(C(p.x),C(p.y),stat({k:p.k,l:1}).r*80,0,7);x.fill();x.stroke();x.strokeRect(p.x*80+4,p.y*80+4,72,72);x.globalAlpha=.6;emoji(T[p.k].i,C(p.x),C(p.y),42);x.restore()}
+function loginReward(){const now=today();if(up.lastDay&&up.lastDay>=now)return;
+const y=new Date();y.setDate(y.getDate()-1);up.streak=up.lastDay===y.toLocaleDateString('en-CA')?(up.streak||0)+1:1;up.lastDay=now;
+const c=200*Math.min(up.streak,7);bank+=c;save();$('shout').textContent=`🎁 Day ${up.streak}: +${c} coins!`;$('shout').hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>$('shout').hidden=true,4000)}
+const mazeMap=P=>({n:'Maze',road:'#8a6bbf',a:'#3f7d5c',b:'#468a66',P});
+function randomMaze(){const rows=[Math.floor(Math.random()*9)];for(let i=1;i<4;i++){const far=[0,1,2,3,4,5,6,7,8].filter(r=>Math.abs(r-rows[i-1])>=3);rows.push(far[Math.floor(Math.random()*far.length)])}
+const path=[[-1,rows[0]]];[1,4,7,10].forEach((col,i)=>path.push([col,rows[i]],[col,i<3?rows[i+1]:4]));path.push([12,4]);return path}
+$('maze').onclick=()=>{if(busy){wave--;busy=false}bugs=[];queue=[];shots=[];for(const t of towers)gold+=t.spent;towers=[];sel=null;preview=null;
+MAPS[3]=mazeMap(randomMaze());useMap(3);mapLabel();ui.key=null;ui();$('gave').textContent='New maze made. Your shooters were refunded.'};
+const pen=$('pic').getContext('2d');let last2=null,erasing=false;
+const blank=()=>{pen.fillStyle='#fff';pen.fillRect(0,0,200,200)};
+function openProfile(){const p=read('gardenProfile:'+user,null);blank();$('desc').value=p?p.d||'':'';if(p&&p.img){const i=new Image;i.onload=()=>pen.drawImage(i,0,0);i.src=p.img}erasing=false;$('erase').setAttribute('aria-pressed',false);$('prof').hidden=false}
+const spot=e=>{const r=$('pic').getBoundingClientRect();return[(e.clientX-r.left)/r.width*200,(e.clientY-r.top)/r.height*200]};
+const stroke=(a,b)=>{pen.strokeStyle=erasing?'#fff':$('ink').value;pen.lineWidth=erasing?20:6;pen.lineCap='round';pen.beginPath();pen.moveTo(...a);pen.lineTo(...b);pen.stroke()};
+$('pic').onpointerdown=e=>{$('pic').setPointerCapture(e.pointerId);last2=spot(e);stroke(last2,last2)};
+$('pic').onpointermove=e=>{if(!last2)return;const p=spot(e);stroke(last2,p);last2=p};
+$('pic').onpointerup=$('pic').onpointercancel=()=>last2=null;
+$('erase').onclick=()=>{erasing=!erasing;$('erase').setAttribute('aria-pressed',erasing)};$('wipePic').onclick=blank;
+$('profBtn').onclick=()=>{openProfile();showMenu(false)};
+$('profSave').onclick=()=>{write('gardenProfile:'+user,{d:$('desc').value.trim().slice(0,120),img:$('pic').toDataURL('image/png')});$('prof').hidden=true;note('Profile saved.')};
+$('profSkip').onclick=()=>{$('prof').hidden=true};
+const fusable=()=>Object.keys(T).filter(k=>own[k]&&!['pea','god','custom','prize'].includes(k));
+function result(){const a=$('f1').value,b=$('f2').value;if(a===b||!own[a]||!own[b]||!T[a]||!T[b])return null;const A=T[a],B=T[b],dps=(A.d/A.cd+B.d/B.cd)*1.25,cd=Math.min(A.cd,B.cd);
+return{n:`${A.n.split(' ')[0]}-${B.n.split(' ')[0]} fusion`,i:A.d/A.cd>=B.d/B.cd?A.i:B.i,c:A.c+B.c,r:Math.max(A.r,B.r),cd,d:dps*cd,splash:!!(A.splash||B.splash),slow:!!(A.slow||B.slow),h:'Fused shooter',tint:300}}
+function preview2(){const f=result();$('fGo').disabled=!f;$('fOut').textContent=f?`${f.i} ${f.n}: ${Math.round(f.d/f.cd)} damage/sec, range ${f.r}, ${f.c} gold to plant`:'Pick two different shooters. You need at least two besides the pea shooter.'}
+function fillFuse(){const keys=fusable();for(const id of['f1','f2']){$(id).innerHTML='';for(const k of keys){const o=document.createElement('option');o.value=k;o.textContent=`${T[k].i} ${T[k].n} (${Math.round(T[k].d/T[k].cd)}/sec)`;$(id).append(o)}}$('f1').value=keys[0]||'';$('f2').value=keys[1]||'';preview2()}
+$('f1').onchange=$('f2').onchange=preview2;
+$('fuseBtn').onclick=()=>{fillFuse();$('fuse').hidden=false;showMenu(false)};$('fClose').onclick=()=>{$('fuse').hidden=true};
+$('fGo').onclick=()=>{const f=result();if(!f)return;const a=$('f1').value,b=$('f2').value,k='fz'+Date.now().toString(36);delete own[a];delete own[b];own[k]=f;T[k]=f;pick=k;sel=null;preview=null;save();ui.key=null;ui();fillFuse();$('fOut').textContent=`You made ${f.i} ${f.n}!`;sfx(520,.5,.12)};
+$('shop').before($('go').parentNode,menu);
+reset();requestAnimationFrame(loop);
+</script></body></html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Just Fun Studio</title>
+<meta name="claude:search" content="A game portfolio website. Visitors browse a shelf of colorful game covers and select one to open that game's own page, which is a placeholder to be designed later.">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9ecf5;--ink:#1c1b3a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1c1b3a;--ink:#eef0fa}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1c1b3a;--ink:#eef0fa}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.05rem/1.55 Figtree,system-ui,sans-serif}
+main{max-width:64rem;margin:auto;padding:3rem 1.25rem}
+h1{font:400 clamp(2.4rem,9vw,5rem)/1.05 Bungee,Impact,sans-serif;margin:0 0 .5rem}
+p{max-width:38rem;margin:0 0 2rem}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:1.25rem}
+.game{display:flex;flex-direction:column;justify-content:flex-end;aspect-ratio:3/4;padding:1.25rem;color:#1c1b3a;background:var(--c);text-decoration:none;border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+.game:hover{transform:translate(4px,4px);box-shadow:4px 4px 0 var(--ink)}
+a:focus-visible{outline:4px solid var(--ink);outline-offset:6px}
+.game b{font:400 1.8rem/1.1 Bungee,Impact,sans-serif;overflow-wrap:anywhere}
+.back{color:inherit;font-weight:600;display:inline-block;margin-bottom:2rem}
+.stage{border:3px dashed currentColor;min-height:50vh;display:grid;place-items:center;padding:1rem;text-align:center}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <section id="home">
+    <h1>Just Fun Studio</h1>
+    <p>Games I’ve made. Pick one to see more.</p>
+    <div class="shelf" id="shelf"></div>
+  </section>
+  <section id="detail" hidden>
+    <a class="back" href="#home">Back to all games</a>
+    <h1 id="name"></h1>
+    <p id="blurb"></p>
+    <div class="stage">This game’s page is coming soon.</div>
+  </section>
+</main>
+<script>
+// Edit this list to add your own games.
+const games = [
+  {id:"game-one",   title:"Garden Defense", page:"game-one.html",   blurb:"A game inspired by Toilet Tower Defense, but this one is better.",  color:"#ff7a59"},
+  {id:"game-two",   title:"Darts with Claude", page:"game-two.html",   blurb:"A game about you throwing darts. Simple but fun.", color:"#ffd23f"},
+  {id:"game-three", title:"Sky Obby", page:"game-three.html", blurb:"A very fun obby game.",  color:"#4fd1a5"},
+  {id:"game-four",  title:"Ten Ore Forge", page:"game-four.html",  blurb:"A game about you fighting monsters for ores, then forging a sword with the ores.", color:"#6fc3ff"},
+  {id:"game-five",  title:"Game Five",  blurb:"Coming soon.",  color:"#c6a4ff"}
+];
+const $ = id => document.getElementById(id);
+for (const g of games) {
+  const a = document.createElement("a");
+  a.className = "game"; a.href = g.page || "#" + g.id; a.style.setProperty("--c", g.color);
+  const b = document.createElement("b"); b.textContent = g.title;
+  const s = document.createElement("span"); s.textContent = g.blurb;
+  a.append(b, s); $("shelf").append(a);
+}
+function route() {
+  const g = games.find(x => "#" + x.id === location.hash);
+  $("home").hidden = !!g; $("detail").hidden = !g;
+  if (g) { $("name").textContent = g.title; $("blurb").textContent = g.blurb; }
+  document.title = g ? g.title : "Just Fun Studio";
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>

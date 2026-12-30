@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Darts with Claude</title>
+<meta name="claude:search" content="A darts game played against Claude. Tap to stop a swaying sight and throw three darts per turn at a dartboard on a plank wall, over five rounds. Highest score wins.">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Karla:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#dfe7e2;--ink:#17302b;--card:#f7faf7;--hot:#b7332c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10201d;--ink:#e8efe9;--card:#1a302b;--hot:#ff7a6e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10201d;--ink:#e8efe9;--card:#1a302b;--hot:#ff7a6e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Karla,system-ui,sans-serif}
+main{max-width:440px;margin:auto;padding:12px}
+h1{font:400 1.8rem "Alfa Slab One",Georgia,serif;margin:0 0 8px}
+.scores{display:flex;gap:8px}
+.scores div{flex:1;background:var(--card);padding:6px 12px;border-bottom:4px solid transparent}
+.scores div.on{border-color:var(--hot)}
+.scores b{display:block;font:400 2rem "Alfa Slab One",Georgia,serif}
+canvas{display:block;width:100%;margin:8px 0;touch-action:manipulation;cursor:crosshair}
+p{min-height:2.8em;margin:0 0 8px}
+button{width:100%;padding:12px;font:700 1.1rem Karla,system-ui,sans-serif;background:var(--ink);color:var(--bg);border:0;cursor:pointer}
+button:disabled{opacity:.4}
+h2{font:400 1.2rem "Alfa Slab One",Georgia,serif;margin:20px 0 4px}
+#shop{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+#shop button{font-size:.95rem;background:var(--card);color:var(--ink);border-left:10px solid}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<p style="min-height:0"><a href="index.html" style="color:var(--ink);font-weight:700">Back to Just Fun Studio</a></p>
+<h1>Darts with Claude</h1>
+<div class="scores"><div id="y">You<b id="ys">0</b></div><div id="c">Claude<b id="cs">0</b></div></div>
+<canvas id="cv" width="400" height="480" aria-label="Dartboard on a wall"></canvas>
+<p id="msg" role="status"></p>
+<button id="btn">Throw</button>
+<h2>Dart shop</h2>
+<div>Points to spend: <b id="wallet">0</b></div>
+<div id="shop"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),x=$('cv').getContext('2d');
+const N=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],CX=200,CY=190,R=145;
+let score,turn,round,left,darts,fly,over;
+const SKINS=[['Classic blue',0,'#2f7de1','#333'],['Lime zing',20,'#8fd12a','#2b4a12'],['Bubblegum',40,'#ff6fae','#7a2350'],['Midnight',80,'#4b3fa8','#111'],['Gold rush',150,'#ffd34d','#b8860b'],['Rainbow',250,'rainbow','#eee'],['Cherry',10,'#d6203a','#5a0d18'],['Tangerine',15,'#ff9a1f','#8a4b00'],['Ocean',30,'#0fa3b1','#064a52'],['Snowball',50,'#ffffff','#8fb8d8'],['Grape',60,'#9b4dca','#3d1459'],['Lava',100,'#ff4a00','#3a0d00'],['Mint choc',120,'#9ff0c6','#5b3a29'],['Shadow',180,'#222222','#777777'],['Silver streak',200,'#c9d1d9','#6b7480'],['Neon pink',300,'#ff00c8','#00e5ff']];
+let save={wallet:0,owned:[0],use:0};
+try{save={...save,...JSON.parse(localStorage.getItem('darts-save'))}}catch(e){}
+function shop(){
+ $('wallet').textContent=save.wallet;$('shop').textContent='';
+ SKINS.map((s,i)=>[...s,i]).sort((a,b)=>a[1]-b[1]).forEach(([name,cost,col,,i])=>{
+  const b=document.createElement('button'),have=save.owned.includes(i);
+  b.textContent=name+(save.use==i?' (equipped)':have?' (equip)':', '+cost+' points');
+  b.style.borderLeftColor=col=='rainbow'?'#a3f':col;
+  b.disabled=save.use==i||(!have&&save.wallet<cost);
+  b.onclick=()=>{if(!have){save.wallet-=cost;save.owned.push(i)}save.use=i;keep();shop()};
+  $('shop').append(b);
+ });
+}
+function keep(){try{localStorage.setItem('darts-save',JSON.stringify(save))}catch(e){}}
+function reset(){score=[0,0,0];turn=0;round=1;left=3;darts=[];fly=null;over=false;ui();say('Round 1 of 5. Tap the wall or press Throw when the sight is where you want it.')}
+function say(t){$('msg').textContent=t}
+function ui(){$('ys').textContent=score[0];$('cs').textContent=score[2];$('y').className=turn==0?'on':'';$('c').className=turn==2?'on':'';$('btn').disabled=!over&&turn==2;$('btn').textContent=over?'Play again':'Throw';shop()}
+const sight=t=>[CX+Math.sin(t/610)*75+Math.sin(t/230)*18,CY+Math.sin(t/430)*70+Math.cos(t/190)*18];
+const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.283*Math.random());
+function hit(px,py){
+ const dx=px-CX,dy=py-CY,r=Math.hypot(dx,dy)/R;
+ if(r>1)return[0,'the wall'];
+ if(r<.06)return[50,'bullseye'];
+ if(r<.13)return[25,'outer bull'];
+ const n=N[Math.floor(((Math.atan2(dx,-dy)*180/Math.PI+369)%360)/18)];
+ if(r>.56&&r<.66)return[n*3,'triple '+n];
+ if(r>.9)return[n*2,'double '+n];
+ return[n,''+n];
+}
+function launch(tx,ty){fly={tx,ty,t:performance.now(),who:turn};$('btn').disabled=true}
+function throwDart(){
+ if(over)return reset();
+ if(turn==2||fly||!left)return;
+ const s=sight(performance.now());launch(s[0]+gauss()*5,s[1]+gauss()*5);
+}
+function claudeThrow(){launch(CX+gauss()*24,CY-R*.61+gauss()*24)}
+function land(){
+ const d=fly;fly=null;darts.push(d);
+ const[p,name]=hit(d.tx,d.ty);score[d.who]+=p;left--;
+ if(!d.who){save.wallet+=p;keep()}
+ const quip=p==0?(d.who==2?' I meant to decorate the wall.':' The wall felt that one.'):p>=50?(d.who==2?' I am unbearably pleased.':' Superb. I’m a little worried.'):'';
+ say(['You hit ','Friend hits ','Claude hits '][d.who]+name+' for '+p+'.'+quip);
+ ui();
+ if(left){if(turn==2){$('btn').disabled=true;setTimeout(claudeThrow,800)}return}
+ $('btn').disabled=true;
+ setTimeout(next,1400);
+}
+function next(){
+ darts=[];left=3;
+ if(turn==2){
+  if(round==5){over=true;turn=0;ui();const m=Math.max(...score),w=['You','','Claude'].filter((n,i)=>n&&score[i]==m);say(w.length>1?`${w.join(' and ')} tie on ${m}. We have to settle this.`:w[0]=='You'?`You win with ${m}. Well thrown!`:`I win with ${m}. Rematch?`);return}
+  round++;
+ }
+ turn=turn?0:2;ui();
+ say(turn==2?'My turn. Watch the triple 20…':`Round ${round} of 5. Your turn.`);
+ if(turn==2)setTimeout(claudeThrow,900);
+}
+function circle(cx,cy,r,f){x.fillStyle=f;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}
+function wedge(r,a,f){x.fillStyle=f;x.beginPath();x.moveTo(CX,CY);x.arc(CX,CY,r*R,a,a+Math.PI/10);x.fill()}
+function dart(px,py,who,s){
+ x.save();x.translate(px,py);x.scale(s,s);x.rotate([.6,0,-.6][who]);
+ const k=SKINS[save.use];let col=who?['#fff','#f08a24'][who-1]:k[2];
+ if(col=='rainbow'){col=x.createLinearGradient(-11,0,11,0);['#e33','#fd0','#3b5','#27f','#a3f'].forEach((c,i)=>col.addColorStop(i/4,c))}
+ x.fillStyle='#d8dde0';x.fillRect(-1,0,2,10);x.fillStyle=who?'#333':k[3];x.fillRect(-3,9,6,14);
+ x.fillStyle=col;x.beginPath();x.moveTo(0,19);x.lineTo(11,34);x.lineTo(0,29);x.lineTo(-11,34);x.fill();x.restore();
+}
+function draw(t){
+ for(let i=0;i<8;i++){x.fillStyle=i%2?'#8a5d3b':'#946643';x.fillRect(i*50,0,50,480);x.fillStyle='#6d472c';x.fillRect(i*50,0,2,480)}
+ circle(CX+5,CY+8,R+26,'#0005');circle(CX,CY,R+26,'#1b1b1b');
+ N.forEach((n,i)=>{const a=-Math.PI/2-Math.PI/20+i*Math.PI/10,dk=i%2==0,ring=dk?'#b7332c':'#1f7a4d',base=dk?'#222':'#eee3c6';
+  wedge(1,a,ring);wedge(.9,a,base);wedge(.66,a,ring);wedge(.56,a,base);
+  x.fillStyle='#fff';x.font='bold 15px Karla,sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.fillText(n,CX+Math.sin(i*Math.PI/10)*(R+13),CY-Math.cos(i*Math.PI/10)*(R+13))});
+ circle(CX,CY,R*.13,'#1f7a4d');circle(CX,CY,R*.06,'#b7332c');
+ // Claude, drawn as a little robot thrower
+ const bx=345,by=425+Math.sin(t/400)*2,throwing=fly&&fly.who==2;
+ x.fillStyle='#4a6d8c';x.fillRect(bx-24,by,48,60);x.fillRect(bx-3,by-52,6,14);
+ circle(bx,by-54,6,'#ffd34d');x.fillStyle='#9cc3d9';x.fillRect(bx-30,by-42,60,40);
+ circle(bx-12,by-23,5,'#17302b');circle(bx+12,by-23,5,'#17302b');
+ x.strokeStyle='#9cc3d9';x.lineWidth=8;x.beginPath();x.moveTo(bx-24,by+12);x.lineTo(bx-48,throwing?by-30:by+32);x.stroke();
+ darts.forEach(d=>dart(d.tx,d.ty,d.who,1));
+ for(let i=0;i<left;i++)dart(30+i*26,430,turn,1);
+ if(fly){const k=Math.min(1,(t-fly.t)/350),sx=fly.who==2?bx-48:CX,sy=fly.who==2?by-30:480;
+  dart(sx+(fly.tx-sx)*k,sy+(fly.ty-sy)*k-Math.sin(k*Math.PI)*40,fly.who,2.2-1.2*k);
+  if(k==1)land()}
+ else if(turn<2&&!over&&left){const[a,b]=sight(t);x.strokeStyle='#ffe45c';x.lineWidth=3;x.beginPath();x.arc(a,b,11,0,7);x.moveTo(a-18,b);x.lineTo(a+18,b);x.moveTo(a,b-18);x.lineTo(a,b+18);x.stroke()}
+ requestAnimationFrame(draw);
+}
+$('cv').addEventListener('pointerdown',throwDart);
+$('btn').addEventListener('click',throwDart);
+reset();requestAnimationFrame(draw);
+</script>
+</body>
+</html>

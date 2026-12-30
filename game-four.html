@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ten Ore Forge</title>
+<meta name="claude:search" content="A sword crafting and monster fighting game. Melt chosen ores into a sword-shaped mold, defeat monsters, collect up to ten ores, and craft stronger blades. A small mobile-friendly blacksmith RPG.">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Figtree:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e8ebf0;--panel:#fff;--ink:#1d2433;--dim:#5a6478;--fire:#c2410c;--on:#fff;--line:#c5ccd8;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#171b26;--panel:#232939;--ink:#eef0f6;--dim:#a3acc2;--fire:#fb8a3c;--on:#1d1208;--line:#3a4258}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#171b26;--panel:#232939;--ink:#eef0f6;--dim:#a3acc2;--fire:#fb8a3c;--on:#1d1208;--line:#3a4258}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif}
+main{max-width:440px;margin:auto;padding:14px}
+h1{font:28px 'Alfa Slab One',Georgia,serif;margin:0 0 10px}
+h2{font:18px 'Alfa Slab One',Georgia,serif;margin:18px 0 8px}
+.box{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
+button{font:700 15px Figtree,system-ui,sans-serif;background:var(--fire);color:var(--on);border:0;border-radius:8px;padding:10px 14px;cursor:pointer}
+button:disabled{opacity:.4}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+small{color:var(--dim);display:block}
+#bag{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#bag button{aspect-ratio:1;padding:0;background:var(--panel);border:2px dashed var(--line);color:var(--ink);font-size:12px}
+#bag button.full{border-style:solid}
+.gem{display:block;width:18px;height:18px;margin:auto;transform:rotate(45deg);border-radius:3px}
+.hp{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:4px 0}
+.hp i{display:block;height:100%;background:var(--fire)}
+#city{position:fixed;inset:0;z-index:5;background:#9fd3f0}#open{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px)}#city canvas{display:block;touch-action:none}#aim{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;font:bold 44px/1 system-ui;color:#fff;text-shadow:-2px 0 #000,2px 0 #000,0 -2px #000,0 2px #000;pointer-events:none}#open,#swing,#near{z-index:2}#pot{position:absolute;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);z-index:2}#act{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 100px);z-index:2;white-space:nowrap}#act[hidden]{display:none}#ench{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:2;white-space:nowrap}#ench[hidden]{display:none}#map{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 56px);width:120px;height:120px;border:2px solid #fff;border-radius:8px;z-index:2;pointer-events:none}#talk{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 200px);z-index:2;white-space:nowrap}#talk[hidden]{display:none}#swing{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);padding:22px 20px;touch-action:none;user-select:none}#near{position:absolute;left:12px;right:144px;top:calc(env(safe-area-inset-top,0px) + 56px);pointer-events:none;background:var(--panel);border-radius:6px;padding:4px 8px;font-size:13px}
+#arena{position:fixed;inset:0;z-index:5;background:var(--bg)}#stage{position:absolute;inset:0;font-size:96px;text-align:center}#stage canvas{display:block}#end{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px)}#hud{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-width:420px;margin:auto}
+#adm{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:11;font-size:11px;padding:4px 8px}#panel{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 38px);z-index:11;width:220px;font-size:13px}#panel input{width:110px;font-size:16px;padding:6px}#panel button{font-size:12px;padding:6px 8px;margin:2px}#panel[hidden],#tools[hidden],#lock[hidden]{display:none}main>h1{margin-top:30px}
+#mon{font-size:64px;text-align:center;height:220px}
+#bag button.sel{border:3px solid var(--fire)}
+#msg{min-height:44px;color:var(--dim)}
+</style>
+</head>
+<body>
+<a href="index.html" style="position:fixed;left:70px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:11;font-size:12px;font-weight:700;padding:5px 8px;border-radius:8px;background:var(--panel);color:var(--ink)">Back to Just Fun Studio</a>
+<button id="adm" onclick="adminToggle()">Admin</button>
+<div id="panel" class="box" hidden>
+<div id="lock"><input id="pw" type="password" placeholder="Password" aria-label="Admin password" autocomplete="off"> <button onclick="unlock()">Unlock</button></div>
+<div id="tools" hidden></div>
+<small id="amsg"></small></div>
+<main>
+<h1>Ten Ore Forge</h1>
+<div class="box"><b id="sword"></b><small id="you"></small><div class="hp"><i id="yhp"></i></div></div>
+<div id="msg" role="status"></div>
+<div id="view"></div>
+<h2 id="bagt"></h2>
+<div id="bag"></div>
+<small>Tap an ore to throw it away, or to melt it while the mold is open.</small>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+let hurt=0;
+function part(g,geo,color,x,y,z,sx=1,sy=1,sz=1,rz=0){const o={color,roughness:.85},big=Math.max(sx,sy,sz);
+if(geo.type==='BoxGeometry'&&big>.8){const kind=color==='#6b7280'?'stone':color==='#b08056'||color==='#7a4a24'?'wood':big>=1.9?'brick':'grain';o.map=texture(kind,Math.max(1,Math.round(Math.max(sx,sz)/(kind==='stone'?4:1.5))),Math.max(1,Math.round((sy<.2?sz:sy)/(kind==='stone'?4:1.5))))}
+else if(color==='#7f3b2e')o.map=texture('brick',8,3);
+else if(geo.type==='SphereGeometry')o.map=texture('grain',2,2);
+if(color==='#d1d5db'){o.metalness=.5;o.roughness=.25}
+const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial(o));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;g.add(m);return m}
+const TEX={};
+function texture(kind,rx,ry){const key=kind+rx+','+ry;if(TEX[key])return TEX[key];
+const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=128;g.fillStyle='#e8e8e8';g.fillRect(0,0,128,128);
+const shade=a=>{const v=Math.floor(a+Math.random()*60);return `rgb(${v},${v},${v})`};
+if(kind==='glass'){g.fillStyle='#ddd';g.fillRect(0,0,128,128);for(let y=0;y<4;y++)for(let x=0;x<4;x++){g.fillStyle=Math.random()<.2?'#ffe9a8':'#33485f';g.fillRect(x*32+6,y*32+5,20,22)}}
+if(kind==='brick'){g.fillStyle='#999';g.fillRect(0,0,128,128);for(let y=0;y<8;y++)for(let x=-1;x<4;x++){g.fillStyle=shade(195);g.fillRect(x*32+(y%2)*16+1,y*16+1,30,14)}}
+if(kind==='stone'){g.fillStyle='#777';g.fillRect(0,0,128,128);for(let y=0;y<6;y++)for(let x=0;x<6;x++){g.fillStyle=shade(170);g.beginPath();g.ellipse(x*22+11+(y%2)*8,y*22+11,9+Math.random()*2,9,0,0,7);g.fill()}}
+if(kind==='wood')for(let x=0;x<128;x+=21){g.fillStyle=shade(180);g.fillRect(x,0,20,128);g.fillStyle='rgba(0,0,0,.2)';for(let k=0;k<6;k++)g.fillRect(x+Math.random()*18,Math.random()*128,1,30)}
+for(let k=0;k<1200;k++){g.fillStyle=Math.random()<.5?'rgba(0,0,0,.1)':'rgba(255,255,255,.15)';g.fillRect(Math.random()*128,Math.random()*128,2,2)}
+const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return TEX[key]=t}
+const base=i=>MON[i].s??i,big=i=>base(i)>3,size=i=>(big(i)?.9:.6)*(MON[i].z||1),tier=i=>MON[i].t??Math.min(i,4);
+function build(id){const i=base(id);
+const g=new THREE.Group(),ball=new THREE.SphereGeometry(1,24,16),box=new THREE.BoxGeometry(1,1,1),cone=new THREE.ConeGeometry(1,1,12),rod=new THREE.CylinderGeometry(1,1,1,10);
+const col=MON[id].c||['#4ade80','#65a30d','#e7e5d8','#64748b','#8b5cf6','#dc2626'][i];
+const eyes=(y,z,d,c='#111111')=>[-d,d].forEach(x=>part(g,ball,c,x,y,z,.13,.13,.13));
+if(i===0){part(g,ball,col,0,-.4,0,1.4,1.1,1.3);eyes(-.1,1.2,.4)}
+else if(i<4){const w=i===3?1.5:1,bone=i===2;
+part(g,bone?rod:ball,col,0,-.3,0,bone?.18:.7*w,bone?1.3:.8,bone?.18:.55);
+part(g,ball,col,0,.85,0,.6,.55,.55);eyes(.92,.52,.22,i===1?'#fde047':'#111111');
+[-1,1].forEach(k=>{part(g,rod,col,k*.85*w,-.2,0,.15*w,1.1,.15*w,k*.4);part(g,rod,col,k*.35*w,-1.3,0,.18*w,.9,.18*w);
+if(i===1)part(g,cone,col,k*.8,1,0,.2,.7,.15,-k*1.3);
+if(i===3)part(g,cone,'#f5f0dc',k*.25,.62,.55,.09,.35,.09);
+if(bone)[0,.3,-.3].forEach(y=>part(g,box,col,k*.27,y-.15,0,.5,.1,.15))})}
+else{part(g,ball,col,0,-.4,0,.8,.95,.7);part(g,ball,col,0,.7,.3,.55,.48,.55);part(g,box,col,0,.55,.85,.5,.3,.6);eyes(.85,.75,.25,'#fde047');
+[-1,1].forEach(k=>{part(g,cone,'#f5f0dc',k*.3,1.25,.1,.12,.6,.12,-k*.3);
+const wing=part(g,cone,i===5?'#7f1d1d':'#5b21b6',k*1.35,.1,-.3,.8,1.8,.08,-k*1.9);wing.userData.wing=k;
+part(g,rod,col,k*.4,-1.3,0,.2,.6,.2)});
+part(g,cone,col,0,-1,-.9,.3,1.4,.3).rotation.x=-1.9;
+if(i===5)[0,1,2].forEach(n=>part(g,cone,'#facc15',0,.35-n*.45,-.65,.15,.45,.15).rotation.x=-1.2)}
+if(MON[id].n==='Ghost')g.traverse(m=>{if(m.isMesh){m.material.transparent=true;m.material.opacity=.55}});
+return g}
+
+
+const ORES={copper:'#d9793a',iron:'#8d99ae',gold:'#eab308',mithril:'#22b8cf',dragon:'#dc2660'};
+const POW={copper:2.5,iron:4,gold:6,mithril:9,dragon:13};
+const MON=[
+{n:'Slime',e:'🟢',h:20,a:4,o:'copper'},
+{n:'Goblin',e:'👺',h:45,a:9,o:'iron'},
+{n:'Skeleton',e:'💀',h:90,a:12,o:'gold'},
+{n:'Troll',e:'👹',h:180,a:15,o:'mithril'},
+{n:'Wyvern',e:'🦇',h:220,a:16,o:'dragon'},
+{n:'Dragon boss',e:'🐉',h:480,a:14,o:'dragon'},
+{n:'Lava Slime',e:'🌋',h:60,a:10,o:'iron',s:0,c:'#f97316',z:1,t:1},
+{n:'Ice Slime',e:'🧊',h:100,a:12,o:'gold',s:0,c:'#7dd3fc',z:1,t:2},
+{n:'Imp',e:'😈',h:30,a:6,o:'copper',s:1,c:'#ef4444',z:0.7,t:0},
+{n:'Orc',e:'👿',h:150,a:14,o:'gold',s:3,c:'#4d7c0f',z:0.9,t:2},
+{n:'Zombie',e:'🧟',h:55,a:9,o:'iron',s:1,c:'#7c9a7a',z:1,t:1},
+{n:'Mummy',e:'🤕',h:110,a:13,o:'gold',s:2,c:'#d6bc8a',z:1.1,t:2},
+{n:'Ghost',e:'👻',h:50,a:10,o:'iron',s:0,c:'#f1f5f9',z:0.9,t:1},
+{n:'Golem',e:'🗿',h:260,a:16,o:'mithril',s:3,c:'#8b7355',z:1.3,t:3},
+{n:'Giant Bat',e:'🦇',h:28,a:6,o:'copper',s:4,c:'#3f3f46',z:0.6,t:0},
+{n:'Frost Drake',e:'🦎',h:300,a:17,o:'dragon',s:4,c:'#38bdf8',z:1.1,t:4}];
+let S={bag:[],dmg:5,hp:100,won:false},fight=null,forge=null;
+try{const s=JSON.parse(localStorage.getItem('forge'));if(s&&s.bag)S=s}catch(e){}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem('forge',JSON.stringify(S))}catch(e){}};
+const say=t=>$('msg').textContent=t;
+const count=o=>S.bag.filter(x=>x===o).length;
+function swords(){if(!S.swords){S.swords=[{name:'Stick sword',d:5}];if(S.dmg>5)S.swords.push({name:S.name,d:S.dmg})}return S.swords}
+function equip(i){const w=swords()[i];S.name=w.name;S.dmg=w.d;S.held=i;say(`You are holding the ${w.name}.`);save();draw()}
+function draw(){
+const list=swords();
+$('sword').textContent=S.name||'Stick sword';
+$('you').textContent=`Damage ${S.dmg}, health ${S.hp} of 100`;
+$('yhp').style.width=S.hp+'%';
+$('bagt').textContent=`Ore bag: ${S.bag.length} of ${cap()}`;
+$('bag').innerHTML=Array.from({length:cap()},(_,i)=>{const o=S.bag[i];return `<button class="${o?'full':''} ${forge&&forge.pot.includes(i)?'sel':''}" onclick="toss(${i})" aria-label="${o?'Throw away '+o:'Empty slot'}">${o?`<span class="gem" style="background:${ORES[o]}"></span><br>${o}`:''}</button>`}).join('');
+const v=$('view');
+if(forge){const ids=forge.pot.map(i=>S.bag[i]),c=ids.length?ORES[ids[ids.length-1]]:'transparent';
+v.innerHTML=`<div class="box"><b>Sword mold</b><small>Tap ores in your bag to put them in (at least 3). ${ids.length} chosen.</small><svg viewBox="0 0 300 80" width="100%" role="img" aria-label="Sword shaped mold"><defs><clipPath id="c"><path d="M10 40L40 26H210V8H228V32H278V48H228V72H210V54H40Z"/></clipPath></defs><g clip-path="url(#c)"><rect width="300" height="80" fill="var(--line)"/><rect id="pour" height="80" width="${forge.pouring?0:ids.length*30}" fill="${c}"/></g></svg><div class="row"><button ${ids.length<3||forge.pouring?'disabled':''} onclick="burn()">🔥 Burn and pour</button><button ${forge.pouring?'disabled':''} onclick="leave()">Cancel</button></div></div>`}
+else if(fight){const m=MON[fight.i];v.innerHTML=`<div id="arena"><div id="stage">${window.THREE?'':m.e}</div><button id="end" onclick="run()">End round</button><div id="hud" class="box"><b>${m.n}</b><small>Health ${fight.h} of ${m.h}</small><div class="hp"><i style="width:${fight.h/m.h*100}%"></i></div><small id="fmsg">Your health ${S.hp} of 100. ${$('msg').textContent}</small><div class="hp"><i id="fhp" style="width:${S.hp}%"></i></div><button style="width:100%;margin-top:8px" onclick="attack()">Swing sword</button></div></div>`}
+else if(window.THREE&&!menu){v.innerHTML='<div id="city"><button id="open" onclick="openMenu(true)">Bag and forge</button><button id="swing" onpointerdown="swing()">Swing sword</button><div id="aim">+</div><canvas id="map" width="120" height="120" aria-label="Minimap"></canvas><button id="talk" onclick="quest()" hidden>Talk (quest)</button><button id="pot" onclick="drink()">Potion</button><button id="act" onclick="openMenu(true)" hidden></button><button id="ench" onclick="enchOpen=true;openMenu(true)" hidden>✨ Enchant</button></div>'}
+else{v.innerHTML=(window.THREE?`<button onclick="openMenu(false)">Back to city</button> <button onclick="S.mute=!S.mute;save();draw()">Sound ${S.mute?'off':'on'}</button>`:'<h2>Hunt monsters</h2>'+MON.map((m,i)=>`<div class="box row"><div><b>${m.e} ${m.n}</b><small>Drops ${m.o} ore. Health ${m.h}, hits ${m.a}</small></div><button onclick="hunt(${i})">Fight</button></div>`).join(''))+'<h2>Your swords</h2>'+list.map((w,i)=>{const on=w===held();return `<div class="box row"><div><b>${w.name}</b><small>${w.d} damage${w.e?', '+w.e:''}</small></div><button ${on?'disabled':''} onclick="equip(${i})">${on?'Holding':'Use'}</button></div>`}).join('')+`<h2>Blacksmith</h2><div class="box">${['smith','any'].includes(place())?'<small>Pure metal is strong. Neighboring metals blend well.</small><button onclick="start()">Open the sword mold</button> '+enchList():'<small>Walk into the BLACKSMITH house (one every few streets) to make swords.</small>'}</div><h2>Shop (${S.coins||0} coins)</h2><div class="box">${['shop','any'].includes(place())?`<div class="row"><span>Health potion (have ${S.pots||0})</span><button onclick="buy('pot')">10 coins</button></div><div class="row" style="margin-top:8px"><span>Bag +5 ores</span><button onclick="buy('bag')" ${cap()>=20?'disabled':''}>40 coins</button></div>`:'<small>Walk into the SHOP house near the start to buy things.</small>'}</div>`+'<button onclick="reset()">Start over</button>'}
+if(!forge&&window.THREE)showCity();
+}
+let C,cs,cc,me,legs,blade,foes,engaged=null,safe=0,last=0,drag=null,move={x:0,z:0},keys={},label;
+const solid=(x,z)=>Math.abs(x)>LIMIT+2||Math.abs(z)>LIMIT+2||(Math.abs(x-Math.floor(x/10)*10-5)<2.9&&Math.abs(z-Math.floor(z/10)*10-5)<2.9);
+function step(o,dx,dz){let ok=true;if(!solid(o.x+dx,o.z))o.x+=dx;else ok=false;if(!solid(o.x,o.z+dz))o.z+=dz;else ok=false;return ok}
+let face=Math.PI,heal=0;
+const rel=v=>v-Math.floor(v/10)*10-5;
+const inHouse=(x,z)=>Math.abs(x)<LIMIT&&Math.abs(z)<LIMIT&&blockKind(x-rel(x),z-rel(z))!=='tower'&&Math.abs(rel(x))<2.7&&Math.abs(rel(z))<2.7;
+const FURN=[[-2.3,-.6,-2.3,.4],[.7,2.3,-1.9,-.3],[1.5,2.3,.4,2.3]];
+function blocked(x,z){if(Math.abs(x)>LIMIT+2||Math.abs(z)>LIMIT+2)return true;
+if(blockKind(x-rel(x),z-rel(z))==='tower'&&Math.abs(rel(x))<2.8&&Math.abs(rel(z))<2.8)return true;
+if(!inHouse(x,z))return false;const a=rel(x),b=rel(z);
+if(Math.abs(a)<.45&&b>0)return false;
+const cx=x-a,cz=z-b,kind=blockKind(cx,cz),special=kind!=='house';
+return Math.abs(a)>2.1||Math.abs(b)>2.1||(special?(kind==='shop'?b<-.5:b<-.5&&Math.abs(a)>.5):FURN.some(([l,r,t,u])=>a>l&&a<r&&b>t&&b<u))}
+const LIMIT=300,blocks=new Map();let makeBlock;
+const hash=(x,z)=>Math.abs((x*73856093^z*19349663)>>3)%9973;
+const mod=(v,m)=>((v%m)+m)%m;
+function blockKind(x,z){if(mod(z+5,50)===0){if(mod(x+5,50)===0)return 'smith';if(mod(x-5,50)===0)return 'shop'}return hash(x,z)%5<2?'tower':'house'}
+function stream(p,max){const bx=Math.floor(p.x/10)*10+5,bz=Math.floor(p.z/10)*10+5,R=40;
+for(const[k,G]of blocks){const[x,z]=k.split(',').map(Number);if(Math.abs(x-bx)>R||Math.abs(z-bz)>R){cs.remove(G);G.traverse(m=>{if(m.isMesh){if(m.userData.own){m.material.map.dispose();m.geometry.dispose()}m.material.dispose()}});blocks.delete(k)}
+else G.userData.detail.visible=Math.abs(x-bx)<=10&&Math.abs(z-bz)<=10}
+for(let r=0;r<=R;r+=10)for(let dx=-r;dx<=r;dx+=10)for(let dz=-r;dz<=r;dz+=10){if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;const x=bx+dx,z=bz+dz,k=x+','+z;
+if(Math.abs(x)>LIMIT||Math.abs(z)>LIMIT||blocks.has(k))continue;const G=makeBlock(x,z);G.userData.detail.visible=r<=10;blocks.set(k,G);cs.add(G);if(!--max)return}}
+function relocate(f,p){for(let k=0;k<20;k++){const a=Math.random()*6.3,r=18+Math.random()*20,x=Math.round((p.x+Math.cos(a)*r)/10)*10,z=p.z+Math.sin(a)*r;
+if(solid(x,z))continue;const far=Math.max(Math.abs(x),Math.abs(z)),want=Math.min(4,Math.floor(Math.random()*3)+Math.floor(far/35)),pool=MON.map((m,k)=>k).filter(k=>k!==5&&tier(k)===want),i=far>40&&Math.random()<.4?5:pool[Math.floor(Math.random()*pool.length)];
+cs.remove(f.g);f.g.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}});f.g=build(i);f.g.scale.setScalar(size(i));f.g.traverse(m=>{if(m.isMesh)m.castShadow=true});cs.add(f.g);
+Object.assign(f,{i,x,z,hx:x,hz:z,h:MON[i].h,mad:false,bite:0});return}}
+function setupCity(){
+C=new THREE.WebGLRenderer({antialias:true});C.setPixelRatio(Math.min(devicePixelRatio,2));
+cs=new THREE.Scene();const sky=document.createElement('canvas'),sg=sky.getContext('2d');sky.width=2;sky.height=256;
+const gr=sg.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#3d74b8');gr.addColorStop(.55,'#c4d9ea');sg.fillStyle=gr;sg.fillRect(0,0,2,256);
+cs.background=new THREE.CanvasTexture(sky);cs.fog=new THREE.Fog('#c4d9ea',20,65);C.shadowMap.enabled=true;C.shadowMap.type=THREE.PCFSoftShadowMap;cc=new THREE.PerspectiveCamera(70,1,.1,120);cc.rotation.order='YXZ';
+hemi=new THREE.HemisphereLight('#dbeafe','#8a7560',.75);cs.add(hemi);daySky=cs.background;const sun=sunl=new THREE.DirectionalLight('#fff0d4',.9);sun.position.set(20,30,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.001;
+Object.assign(sun.shadow.camera,{left:-35,right:35,top:35,bottom:-35,far:100});cs.add(sun,sun.target);
+const box=new THREE.BoxGeometry(1,1,1),ball=new THREE.SphereGeometry(1,16,12),cone=new THREE.ConeGeometry(1,1,4);
+const b=(c,x,y,z,w,h,d)=>part(cs,box,c,x,y,z,w,h,d);
+part(cs,box,'#6b7280',0,-.55,0,610,1,610);
+const walls=['#e0a96d','#b5525c','#7c8db5','#d8d3c4','#6a9a8b'],wood='#7a4a24',rod=new THREE.CylinderGeometry(1,1,1,8),leaf=new THREE.SphereGeometry(1,10,8);
+makeBlock=(x,z)=>{const G=new THREE.Group(),D=new THREE.Group(),n=hash(x,z),w=walls[n%5],kind=blockKind(x,z);G.add(D);G.userData.detail=D;
+let g=G;const b=(c,x,y,z,w,h,d)=>part(g,box,c,x,y,z,w,h,d);
+part(G,rod,'#5b3a22',x-2.7,.9,z-2.7,.16,1.8,.16);part(G,leaf,'#3f6b2f',x-2.7,2.2,z-2.7,.8,.8,.8);
+if(kind==='tower'){const h=12+n%19;b(w,x,h/2,z,5,h,5).material.map=texture('glass',3,Math.round(h/3));b('#4b5563',x,h+.3,z,5.3,.6,5.3);b('#3b2a20',x,1.1,z+2.52,1.4,2.2,.05)}
+else{
+b('#b08056',x,0,z,5,.08,5);b(w,x,1.5,z-2.5,5,3,.2);b(w,x-2.5,1.5,z,.2,3,5);b(w,x+2.5,1.5,z,.2,3,5);
+[-1.55,1.55].forEach(d=>{b(w,x+d,1.5,z+2.5,1.9,3,.2);b('#fef3a0',x+d,1.7,z+2.62,.8,.8,.05)});
+b(w,x,2.6,z+2.5,1.2,.8,.2);b('#efe6d2',x,3.05,z,5.2,.1,5.2);
+part(G,cone,'#7f3b2e',x,3.9,z,3.7,1.6,3.7).rotation.y=Math.PI/4;
+if(kind==='shop'){part(G,box,'#7c3aed',x+1.8,1,z+4,.6,1,.35);part(G,ball,'#f1c27d',x+1.8,1.75,z+4,.26,.26,.26);part(G,box,'#1f2937',x+1.8,.25,z+4,.45,.5,.25);part(G,box,'#fde047',x+1.8,2.65,z+4,.14,.45,.14);part(G,box,'#fde047',x+1.8,2.25,z+4,.14,.14,.14)}
+if(kind!=='house'){const c=document.createElement('canvas');c.width=256;c.height=64;const q=c.getContext('2d');q.fillStyle='#3b2410';q.fillRect(0,0,256,64);q.fillStyle='#ffe9b0';q.font='bold 34px sans-serif';q.textAlign='center';q.fillText(kind==='smith'?'BLACKSMITH':'SHOP',128,44);
+const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));sign.position.set(x,2.65,z+2.63);sign.userData.own=true;G.add(sign)}
+g=D;
+if(kind==='smith'){b('#4b4b55',x-1.4,.8,z-1.7,1.4,1.6,1);b('#ff7a18',x-1.4,.6,z-1.18,.7,.5,.05).material.emissive.set('#ff5a00');b('#4b4b55',x-1.4,2.3,z-1.8,.5,1.4,.5);
+b('#5b3a22',x+1.3,.3,z-1,.6,.6,.6);b('#2b2f38',x+1.3,.75,z-1,1,.3,.45);b('#2b2f38',x+1.9,.8,z-1,.3,.15,.25)}
+else if(kind==='shop'){b(wood,x,.5,z-1,3,1,.6);part(D,ball,'#f1c27d',x,1.65,z-1.8,.28,.28,.28);b('#2f6b4f',x,1.05,z-1.8,.7,.9,.4);
+[-.9,-.4,.5,1].forEach((d,k)=>part(D,ball,['#dc2626','#2563eb','#dc2626','#16a34a'][k],x+d,1.15,z-1,.14,.18,.14))}
+else{b(walls[(n+2)%5],x,.06,z,2.4,.02,2);
+b(wood,x-1.45,.3,z-1,1.4,.4,2.4);b(walls[(n+1)%5],x-1.45,.58,z-.75,1.3,.18,1.8);b('#ffffff',x-1.45,.62,z-1.9,1,.2,.45);
+b(wood,x+1.5,.85,z-1.1,1.3,.1,1.1);[-.5,.5].forEach(d=>[-.4,.4].forEach(e=>b(wood,x+1.5+d,.42,z-1.1+e,.12,.8,.12)));
+part(D,ball,'#dc2626',x+1.5,1.02,z-1.1,.13,.13,.13);
+b(wood,x+1.5,.45,z-.15,.6,.1,.6);b(wood,x+1.5,.85,z+.12,.6,.8,.1);
+b(wood,x+2.15,1.1,z+1.35,.45,2.2,1.6);[.55,1.15,1.75].forEach((y,i)=>[-.5,-.2,.1,.45].forEach((d,k)=>b(walls[(i+k)%5],x+1.9,y,z+1.35+d,.1,.4,.2)))}}
+G.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true});return G};
+me=new THREE.Group();legs=[];cs.add(me);cs.add(cc);
+const hand=new THREE.Group();hand.position.set(.35,-.4,-.8);cc.add(hand);
+blade=part(hand,box,'#d1d5db',0,.3,0,.07,.6,.03);part(hand,box,'#78350f',0,-.02,0,.25,.06,.08);part(hand,box,'#3b2a20',0,-.13,0,.06,.18,.06);hand.rotation.z=.35;
+me.userData.hand=hand;
+const homes=[[10,0,0],[0,-10,0],[-10,10,1],[20,-10,1],[-20,-10,2],[10,20,2],[-30,10,3],[20,20,3],[30,-20,4],[-20,-30,4],[30,30,5],[0,20,8],[-20,0,14],[0,-30,6],[20,0,12],[-10,-20,10],[40,10,7],[-40,-10,11],[10,-40,9],[-40,30,13],[40,-30,15]];
+foes=homes.map(([x,z,i])=>{const g=build(i);g.scale.setScalar(size(i));cs.add(g);return{g,i,x,z,hx:x,hz:z,a:Math.random()*6.3,t:0,h:MON[i].h,hit:0,bite:0,mad:false}});
+stream({x:0,z:0},999);cs.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true});cc.traverse(m=>{m.castShadow=m.receiveShadow=false});
+const el=C.domElement,stop=()=>{drag=null;move={x:0,z:0}};
+el.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId)};
+el.onpointermove=e=>{if(!drag)return;const c=v=>Math.max(-1,Math.min(1,v/50));move={x:c(e.clientX-drag.x),z:c(e.clientY-drag.y)}};
+el.onpointerup=el.onpointercancel=stop;
+onkeydown=e=>{if(e.key.startsWith('Arrow')&&!fight&&!forge){e.preventDefault();keys[e.key]=1}};onkeyup=e=>delete keys[e.key];
+label=document.createElement('div');label.id='near';requestAnimationFrame(cityLoop)}
+function cityLoop(t){
+requestAnimationFrame(cityLoop);const dt=Math.min(.05,(t-last)/1000)||0;last=t;
+if(forge||(menu&&!fight))return;
+const p=me.position,hand=me.userData.hand,glow=(g,c)=>g.children.forEach(m=>m.material.emissive.set(c));
+if(fight){drag=null;move={x:0,z:0};keys={};if(!engaged)return;
+const[dx,dz]=[[0,-1],[1,0],[-1,0],[0,1]].find(([a,c])=>!solid(p.x+a*3,p.z+c*3))||[0,-1],h=t<hurt,j=t<lunge?1.2:0,g=engaged.g;
+face=Math.atan2(dx,dz);hand.rotation.x=h?-1.2:0;
+g.position.set(p.x+dx*(3-j)+(h?Math.sin(t/20)*.2:0),(big(engaged.i)?1.6:1.1)+Math.abs(Math.sin(t/300))*.2,p.z+dz*(3-j));g.rotation.y=Math.atan2(-dx,-dz);
+glow(g,h?'#883300':'#000000');$('stage').style.boxShadow=j?'inset 0 0 90px #c00':'none';$('stage').style.zIndex=0;
+C.domElement.style.opacity=j?.75:1;
+cc.position.set(p.x,1.7,p.z);cc.rotation.set(-.1,face+Math.PI,0);C.render(cs,cc);return}
+C.domElement.style.opacity=1;hand.rotation.x=0;
+if(engaged){glow(engaged.g,'#000000');engaged.x=engaged.hx;engaged.z=engaged.hz;engaged=null;safe=t+2500}
+const turn=Math.max(-1,Math.min(1,move.x+(keys.ArrowRight||0)-(keys.ArrowLeft||0))),walk=Math.max(-1,Math.min(1,(keys.ArrowUp||0)-(keys.ArrowDown||0)-move.z));
+face-=turn*2.2*dt;
+const sx=Math.sin(face)*walk*5*dt,sz=Math.cos(face)*walk*5*dt;
+if(!blocked(p.x+sx,p.z))p.x+=sx;if(!blocked(p.x,p.z+sz))p.z+=sz;
+clock+=dt;if(clock%150>90!==night)setNight(!night);
+stream(p,2);sunl.position.set(p.x+20,30,p.z+14);sunl.target.position.copy(p);
+for(const f of foes)if(Math.hypot(f.x-p.x,f.z-p.z)>50)relocate(f,p);
+const inside=inHouse(p.x,p.z);let near,best=1e9,red=false;
+hand.rotation.x=t<swung?-1.2:0;
+for(const f of foes){let d=Math.hypot(f.x-p.x,f.z-p.z);const close=!inside&&t>safe&&(d<3||(f.mad&&d<9)),flee=!close&&!inside&&d<8;f.t-=dt;
+if(close){f.a=Math.atan2(p.z-f.z,p.x-f.x);if(d>1.8&&!(t<f.frozen))step(f,Math.cos(f.a)*3*dt,Math.sin(f.a)*3*dt);
+if(d<2.3&&!(t<f.frozen)){if(!f.bite)f.bite=t+900;else if(t>f.bite){f.bite=t+1600;f.lunge=t+250;sfx.growl();S.hp=Math.max(0,S.hp-Math.round(MON[f.i].a*(night?1.4:1)));say(`The ${MON[f.i].n} hits you!`);save()}}else f.bite=0}
+else{f.bite=0;if(f.t<=0){f.a=flee?Math.atan2(f.z-p.z,f.x-p.x)+(Math.random()-.5):Math.random()*6.3;f.t=flee?.4:2}
+const v=(flee?3.8:2.5)*dt;if(!step(f,Math.cos(f.a)*v,Math.sin(f.a)*v)){f.a=Math.floor(Math.random()*4)*Math.PI/2;f.t=.8}}
+if(t<f.lunge)red=true;
+f.g.position.set(f.x,(big(f.i)?1.6:1.1)+Math.abs(Math.sin(t/130+f.i))*.25,f.z);f.g.rotation.y=Math.atan2(Math.cos(f.a),Math.sin(f.a));
+glow(f.g,t<f.hit?'#883300':'#000000');
+d=Math.hypot(f.x-p.x,f.z-p.z);if(d<best){best=d;near=f}}
+if(!S.hp){S.hp=100;p.set(0,0,0);face=Math.PI;foes.forEach(f=>{f.mad=false;f.h=MON[f.i].h});safe=t+3000;say('You were knocked out and woke up at the start.');save()}
+else if(best>9&&S.hp<100&&t>heal){heal=t+500;S.hp=Math.min(100,S.hp+2)}
+C.domElement.style.opacity=red?.6:1;
+const turnTo=Math.atan2(near.x-p.x,near.z-p.z)-face,a=Math.atan2(Math.sin(turnTo),Math.cos(turnTo));
+const at=place(),act=$('act');if(act){drawMap(p);$('talk').hidden=!nearPerson(p);
+act.hidden=!at;$('ench').hidden=at!=='smith';act.textContent=at==='smith'?'Forge here':'Shop here';$('pot').textContent=`Potion (${S.pots||0})`}
+label.textContent=`${night?'🌙 Night':'☀️ Day'}. ${S.coins||0} coins. Your health ${S.hp}. ${MON[near.i].n}: health ${near.h}, ${Math.round(best)} steps ${Math.abs(a)<.6?'ahead ⬆':Math.abs(a)>2.4?'behind ⬇':a>0?'left ⬅':'right ➡'}. Ore ${S.bag.length}/${cap()}. ${S.quest?`Quest: ${MON[S.quest.i].n} ${S.quest.got}/${S.quest.need}. `:''}${$('msg').textContent}`;
+cc.position.set(p.x,1.6,p.z);cc.rotation.set(-.2,face+Math.PI,0);C.render(cs,cc);
+const aim=$('aim');if(aim)aim.style.color=!inside&&aimed()?'#ff2020':'#fff'}
+function aimed(){
+const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),cc);let hit,best=has('Reach')?6:3.8;
+for(const f of foes){const d=f.g.position.distanceTo(cc.position),r=big(f.i)?1.3:.8;
+if(d<best&&ray.ray.distanceSqToPoint(f.g.position)<r*r){best=d;hit=f}}
+return hit}
+function swing(){
+const t=performance.now();if(t<ready||!foes)return;ready=t+(has('Swiftness')?350:700);swung=t+250;sfx.swing();
+const p=me.position;if(inHouse(p.x,p.z))return say('Go outside to fight.');
+const f=aimed();
+if(!f)return say('You missed. Put the crosshair on a monster up close.');
+const m=MON[f.i],hit=Math.round(S.dmg*(.8+Math.random()*.4)*(has('Fire')?1.25:has('Sharpness')?1.4:has('Lightning')&&Math.random()<.25?3:has('Dragonslayer')&&big(f.i)?2:1));f.h=Math.max(0,f.h-hit);
+if(has('Frost'))f.frozen=t+2000;if(has('Vampire'))S.hp=Math.min(100,S.hp+Math.min(15,Math.ceil(hit*.2)));f.hit=t+250;f.mad=true;sfx.hit();
+if(f.h)return say(`You hit the ${m.n} for ${hit}.`);
+const coins=(tier(f.i)+1)*(night?10:5)*(has('Greed')?2:1);S.coins=(S.coins||0)+coins;
+const n=1+Math.floor(Math.random()*3)+(night?2:0)+(has('Fortune')?2:0),got=Math.min(n,cap()-S.bag.length);for(let k=0;k<got;k++)S.bag.push(m.o);
+let msg=`${m.n} defeated! You got ${got} ${m.o} ore and ${coins} coins.`;if(got<n)msg+=' Your bag is full.';
+if(f.i===5&&!S.won){S.won=true;msg+=' You win!'}
+sfx.coin();if(S.quest&&S.quest.i===f.i&&S.quest.got<S.quest.need&&++S.quest.got===S.quest.need)msg+=' Quest complete! Go back to a townsperson.';
+say(msg);f.x=f.hx;f.z=f.hz;f.h=m.h;f.mad=false;save()}
+function showCity(){
+try{if(!C)setupCity();const el=$(fight?'stage':'city'),w=innerWidth,h=innerHeight;C.setSize(w,h);cc.aspect=w/h;cc.updateProjectionMatrix();
+blade.material.color.set(S.dmg>5?ORES[Object.keys(ORES).find(o=>(S.name||'').toLowerCase().includes(o))]||'#d1d5db':'#92400e');
+el.append(C.domElement);if(!fight)el.append(label)}catch(e){($('city')||$('stage')).textContent='3D is not available on this device.'}}
+onresize=()=>{if(!forge)draw()};
+let menu=false;
+function openMenu(on){menu=on;keys={};drag=null;move={x:0,z:0};draw();scrollTo(0,0)}
+function adminToggle(){$('panel').hidden=!$('panel').hidden;$('amsg').textContent=''}
+function unlock(){
+if($('pw').value!=='shore4life'){$('amsg').textContent='Wrong password.';return}
+$('pw').value='';$('lock').hidden=true;$('tools').hidden=false;$('amsg').textContent='';
+$('tools').innerHTML=Object.keys(ORES).map(o=>`<button onclick="give('${o}')">+1 ${o}</button>`).join('')+'<button onclick="empty()">Empty bag</button>'}
+function give(o){if(S.bag.length>=cap()){$('amsg').textContent='Bag is full.';return}S.bag.push(o);$('amsg').textContent=`Gave 1 ${o}. ${S.bag.length}/${cap()}`;save();if(!forge)draw()}
+function empty(){if(forge)return;S.bag=[];$('amsg').textContent='Bag emptied.';save();draw()}
+const cap=()=>S.cap||10;
+let night=false,clock=0,hemi,sunl,daySky;
+function place(){if(!window.THREE||!me)return 'any';const p=me.position;if(!inHouse(p.x,p.z))return '';const x=p.x-rel(p.x),z=p.z-rel(p.z);const k=blockKind(x,z);return k==='house'?'':k}
+function buy(k){const cost=k==='pot'?10:40;if((S.coins||0)<cost){say('Not enough coins.');return draw()}
+if(k==='bag'&&cap()>=20)return;S.coins-=cost;if(k==='pot'){S.pots=(S.pots||0)+1;say('You bought a potion.')}else{S.cap=cap()+5;say('Your bag got bigger!')}save();draw()}
+function drink(){if(!S.pots){say('No potions. Buy one at the shop.');return}if(S.hp>=100){say('Your health is already full.');return}S.pots--;S.hp=Math.min(100,S.hp+50);say('You drank a potion.');save()}
+function setNight(on){night=on;cs.background=on?new THREE.Color('#0b1230'):daySky;cs.fog.color.set(on?'#0b1230':'#c4d9ea');hemi.intensity=on?.4:.75;sunl.intensity=on?.15:.9;say(on?'Night falls! Monsters hit harder but drop more.':'The sun is up.')}
+const ENCH={Fire:'25% more damage',Sharpness:'40% more damage',Frost:'Freezes monsters for 2 seconds',Lightning:'1 in 4 hits do triple damage',Vampire:'Hits heal you',Greed:'Double coins',Fortune:'2 extra ores',Swiftness:'Swing twice as fast',Reach:'Hit from farther away',Dragonslayer:'Double damage to dragons'};
+let enchOpen=false,swung=0;
+function held(){const l=swords(),n=S.name||'Stick sword',w=l[S.held];return w&&w.name===n&&w.d===S.dmg?w:l.find(x=>x.name===n&&x.d===S.dmg)}
+const has=k=>held()?.e===k;
+function enchant(k){const w=held();if(!w||!['smith','any'].includes(place()))return;if((S.coins||0)<25){say('Enchanting costs 25 coins.')}else{S.coins-=25;w.e=k;say(`Your sword now has ${k}!`);save()}draw()}
+function enchList(){return `<button onclick="enchOpen=!enchOpen;draw()">✨ Enchant</button>`+(enchOpen?`<small>25 coins each. A new enchantment replaces the old one on your held sword. You have ${S.coins||0} coins. ${$('msg').textContent}</small>`+Object.entries(ENCH).map(([k,t])=>`<div class="row" style="margin-top:8px"><div><b>${k}</b><small>${t}</small></div><button ${has(k)?'disabled':''} onclick="enchant('${k}')">${has(k)?'On':'Add'}</button></div>`).join(''):'')}
+let AC;
+addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}},true);
+function tone(type,from,to,len,vol,delay=0){if(!AC||S.mute)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len)}
+const sfx={swing:()=>tone('triangle',600,120,.15,.15),hit:()=>tone('square',180,60,.12,.2),growl:()=>tone('sawtooth',110,55,.4,.2),coin:()=>{tone('sine',900,900,.1,.2);tone('sine',1350,1350,.2,.2,.1)},clang:()=>[0,.4,.8].forEach(d=>{tone('square',1200,900,.25,.1,d);tone('sine',2100,2000,.35,.1,d)})};
+function quest(){
+let q=S.quest;
+if(!q){const i=Math.floor(Math.random()*4),need=2+Math.floor(Math.random()*3);S.quest={i,need,got:0};say(`Townsperson: please defeat ${need} ${MON[i].n}s! I will pay ${need*(i+1)*10} coins.`)}
+else if(q.got>=q.need){const pay=q.need*(q.i+1)*10;S.coins=(S.coins||0)+pay;S.quest=null;sfx.coin();say(`Quest done! You got ${pay} coins.`)}
+else say(`Townsperson: ${q.got} of ${q.need} ${MON[q.i].n}s so far.`);save()}
+const nearPerson=p=>Math.hypot(mod(p.x-6.8+25,50)-25,mod(p.z+1+25,50)-25)<3.5;
+function drawMap(p){const c=$('map');if(!c)return;const g=c.getContext('2d'),k=1.1,X=x=>60+(x-p.x)*k,Y=z=>60+(z-p.z)*k;
+g.fillStyle='#4b5563';g.fillRect(0,0,120,120);
+for(let x=Math.floor(p.x/10)*10-55;x<p.x+65;x+=10)for(let z=Math.floor(p.z/10)*10-55;z<p.z+65;z+=10){if(Math.abs(x)>LIMIT||Math.abs(z)>LIMIT)continue;const t=blockKind(x,z);g.fillStyle=t==='smith'?'#ff8a1f':t==='shop'?'#22c55e':t==='tower'?'#8fa3bf':'#c9b79c';g.fillRect(X(x-2.5),Y(z-2.5),5*k,5*k)}
+const dot=(x,z,col,r)=>{g.fillStyle=col;g.beginPath();g.arc(X(x),Y(z),r,0,7);g.fill()};
+foes.forEach(f=>dot(f.x,f.z,big(f.i)?'#d946ef':'#ef4444',big(f.i)?4:3));
+dot(p.x+mod(6.8-p.x+25,50)-25,p.z+mod(-1-p.z+25,50)-25,'#fde047',4);
+const fx=Math.sin(face),fz=Math.cos(face);g.fillStyle='#fff';g.beginPath();g.moveTo(60+fx*8,60+fz*8);g.lineTo(60-fx*5+fz*5,60-fz*5-fx*5);g.lineTo(60-fx*5-fz*5,60-fz*5+fx*5);g.fill()}
+function toss(i){if(!S.bag[i])return;
+if(forge){if(forge.pouring)return;const k=forge.pot.indexOf(i);k<0?forge.pot.length<10&&forge.pot.push(i):forge.pot.splice(k,1);return draw()}
+say(`You threw away 1 ${S.bag[i]} ore.`);S.bag.splice(i,1);save();draw()}
+function hunt(i){clearInterval(biter);biter=setInterval(bite,1600);fight={i,h:MON[i].h};S.hp=100;say(`A ${MON[i].n} appears!`);draw();scrollTo(0,0)}
+function run(){clearInterval(biter);fight=null;S.hp=100;say('You ended the round and rested.');draw()}
+let biter,lunge=0,ready=0;
+function bite(){
+if(!fight)return clearInterval(biter);
+const m=MON[fight.i];S.hp=Math.max(0,S.hp-m.a);lunge=performance.now()+300;
+if(!S.hp){clearInterval(biter);S.hp=100;fight=null;say(`The ${m.n} knocked you out. You woke up safe. Try a better sword.`);save();return draw()}
+say(`The ${m.n} attacks you for ${m.a}!`);$('fmsg').textContent=`Your health ${S.hp} of 100. ${$('msg').textContent}`;$('fhp').style.width=S.hp+'%'}
+function attack(){if(performance.now()<ready)return;ready=performance.now()+700;hurt=performance.now()+250;
+const m=MON[fight.i],hit=Math.round(S.dmg*(.8+Math.random()*.4));
+fight.h=Math.max(0,fight.h-hit);
+if(!fight.h){
+const n=1+Math.floor(Math.random()*3),got=Math.min(n,cap()-S.bag.length);
+for(let k=0;k<got;k++)S.bag.push(m.o);
+let t=`${m.n} defeated! It dropped ${n} ${m.o} ore.`;
+if(got<n)t+=` Your bag is full, so ${n-got} got left behind.`;
+if(fight.i===5&&!S.won){S.won=true;t+=' You slew the dragon. You win!'}
+fight=null;S.hp=100;say(t)}
+else say(`You hit for ${hit}.`);
+save();draw()}
+function start(){forge={pot:[],pouring:false};say('Choose your ores.');draw();scrollTo(0,0)}
+function leave(){forge=null;say('Your ores are still in the bag.');draw()}
+function burn(){
+const ids=forge.pot.map(i=>S.bag[i]),kinds=[...new Set(ids)],rank=kinds.map(o=>Object.keys(POW).indexOf(o));
+let m=.65,q='Cracked ',why='Too many different metals.';
+if(kinds.length===1){m=1.25;q='Pure ';why='One pure metal!'}
+else if(kinds.length===2){if(Math.abs(rank[0]-rank[1])===1){m=1.1;q='Alloy ';why='Those metals blend well.'}else why='Those metals do not bond.'}
+const avg=ids.reduce((a,o)=>a+POW[o],0)/ids.length,d=Math.round(avg*(2+ids.length*.4)*m);
+const name=q+kinds.join('-')+' sword';
+forge.pouring=true;sfx.clang();say('The ores are melting...');draw();
+setTimeout(()=>{const r=$('pour');r.style.transition='width 1.4s';r.setAttribute('fill',ORES[kinds[0]]);r.style.width='300px'},50);
+setTimeout(()=>{S.bag=S.bag.filter((o,i)=>!forge.pot.includes(i));forge=null;
+swords().push({name,d});
+if(d>S.dmg){S.dmg=d;S.name=name;S.held=swords().length-1;say(`${why} You made a ${name} with ${d} damage!`)}
+else say(`${why} The ${name} does ${d} damage. It is in your swords list.`);
+save();draw()},1800)}
+let armed=false;
+function reset(){if(!armed){armed=true;say('Tap Start over again to erase your progress.');scrollTo(0,0);return}armed=false;S={bag:[],dmg:5,hp:100,won:false};save();say('Fresh start.');draw()}
+say('Fight a slime to get your first copper.');draw();
+</script>
+</body>
+</html>
